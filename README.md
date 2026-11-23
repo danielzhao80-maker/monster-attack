@@ -1,4 +1,31 @@
-# Monster Hunt: Abandoned City
+<div align="center">
+
+# 👾 Monster Attack!
+
+**A top-down shooter in an abandoned city: roll for one of 20 classes and survive waves of monstrosities.**
+
+<a href="https://github.com/danielzhao80-maker/monster-attack/archive/refs/heads/main.zip"><img src="https://img.shields.io/badge/Download-ZIP-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Download" height="44"></a>
+&nbsp;
+<a href="https://danielzhao80-maker.github.io/monster-attack/"><img src="https://img.shields.io/badge/Play-Online-e74c3c?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Play online" height="44"></a>
+
+</div>
+
+## Summary
+
+- 🎲 Roll for one of **20 classes** across 5 rarities, each with its own ability
+- 👹 Waves of monsters that get harder, bosses and castles
+- 🗺️ An abandoned city with buildings, shade and walls you can break
+- 🎃🎄 Halloween and Christmas events
+
+## Play it on your computer
+
+1. Press **Download** above (or the green **Code** button → **Download ZIP**).
+2. Unzip it.
+3. Open **`index.html`** in Chrome.
+
+Part of [🕹️ Daniel's Arcade](https://danielzhao80-maker.github.io/daniels-arcade/).
+
+---
 
 A browser-based top-down shooter game built for Daniel.
 
