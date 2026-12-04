@@ -2359,6 +2359,7 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
             backrooms:'fluoro',   backrooms2:'hum',
             ..._brRows(f => f.bed),
             trickstreet:'room',   sleighroad:'gale',
+            builderyard:'room',
         };
         let src = null, filt = null, gain = null, lfo = null, lfoGain = null, drone = null;
         let evTimer = null, current = null, running = false;
@@ -2702,6 +2703,7 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
         backrooms:'motes',  backrooms2:'drips',
         ..._brRows(f => f.fx),
         trickstreet:'mist',   sleighroad:'snow',
+        builderyard:'sparks',
         city:null,                            // clear air over an ordinary city
     };
     function worldFxKind(w) { const k = w && WORLD_FX[w.id]; return k ? FX_KINDS[k] : null; }
@@ -2867,6 +2869,7 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
         backrooms: [['Smiler','😁','#f5f0d0'],['Partygoer','🎈','#ff9f43'],['Skin-Stealer','🧍','#b8a07a'],['Hound','🐕','#6b5b4a']],
         ..._brRows(f => f.monsters),
         sleighroad:[['Snow Imp','❄️','#dff3ff'],['Naughty Elf','🧝','#2ecc71'],['Coal Goblin','🪨','#555'],['Frost Sprite','🌨️','#9fd8ef']],
+        builderyard:[['Loose Brick','🧱','#b5651d'],['Wrecking Ball','💣','#555555'],['Rogue Crane','🏗️','#f1c40f'],['Angry Jackhammer','🔨','#e67e22']],
         trickstreet:[['Zombie Kid','🧟','#7bae5a'],['Sheet Ghost','👻','#f1f2f6'],['Little Witch','🧙','#8e44ad'],['Tiny Vampire','🧛','#c0392b']],
         backrooms2:[['Faceling','🫥','#c8c2b4'],['Death Moth','🦋','#7a6f5a'],['Clump','🫠','#8a5a4a'],['Wretch','🧟','#6e6a5e']],
     };
@@ -9244,6 +9247,8 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
         concretemaze: { body:'concretewall', w:[22,360], h:[22,360], hgt:[110,110], tall:0, tallHgt:[110,110], facade:'concrete', gap:0, garage:true },
         // 🎃 Trick-or-Treat Street (Halloween only): a street of small spooky houses to knock on.
         // 🏰 The candy castle's inside: tall grey stone walls (only built by enterCastle).
+        // 🏗️ The Builder's Yard: half-built towers in steel scaffolding with yellow safety boards and a crane arm.
+        scaffold: { body:'scaffold',  w:[120,240], h:[120,240], hgt:[160,320], tall:0.20, tallHgt:[380,560], facade:'metal',   gap:100 },
         hwcastle: { body:'brwall', w:[40,40], h:[40,40], hgt:[220,220], tall:0, tallHgt:[220,220], facade:'stone', gap:0, cap:'#3d3d44' },
         hwhouse: { body:'brwall', w:[150,220], h:[160,210], hgt:[80,120], tall:0.1, tallHgt:[150,190], facade:'windows', gap:0, cap:'#3a1f12', street:true },
         xmhouse: { body:'xmwall', w:[150,220], h:[160,210], hgt:[80,120], tall:0.1, tallHgt:[150,190], facade:'windows', gap:0, cap:'#f5fbff', street:true },   // 🛷 snow on the roofs
@@ -9271,6 +9276,7 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
         ..._brRows(f => 'br' + f.n),
         trickstreet:'hwhouse',
         sleighroad:'xmhouse',
+        builderyard:'scaffold',
     };
 
     function worldStyleId(w) { return (w && WORLD_BLDG_STYLE[w.id]) || 'tower'; }
@@ -9290,7 +9296,7 @@ const col = b.color || BLDG_COLORS[0];
             igloo:'dome', cloud:'dome', glasslab:'dome', station:'dome', parasol:'dome',
             lavaspire:'shard', peak:'shard', stalag:'shard', obelisk:'shard',
             lollipop:'lolly', coral:'coral', column:'column', blocks:'blocks', monolith:'monolith',
-            stilt:'box', barn:'box', manor:'box', neon:'box', sign:'box', headframe:'box', rod:'box',
+            stilt:'box', barn:'box', manor:'box', neon:'box', sign:'box', headframe:'box', rod:'box', scaffold:'box',
             skyscraper:'box', works:'box', pagoda:'box',
             dreamdoor:'box', popup:'box', gear:'dome',
             mirrorshard:'shard', runestone:'shard', fairytree:'tree',
@@ -18515,6 +18521,7 @@ const col = b.color || BLDG_COLORS[0];
         ..._brRows(f => f.art),
         trickstreet:'deadgrass',
         sleighroad:'snow',
+        builderyard:'grate',
     };
     function groundArtOf(w) { return (w && WORLD_GROUND[w.id]) || 'asphalt'; }
 
@@ -18535,6 +18542,7 @@ const col = b.color || BLDG_COLORS[0];
         ..._brRows(f => f.ground),
         trickstreet:'#3a3226',
         sleighroad:'#e8f2f8',
+        builderyard:'#8a7350',
     };
     function worldFloorColor(w) { return (w && (WORLD_FLOOR[w.id] || w.ground)) || '#7ec8e3'; }
 
@@ -18580,6 +18588,7 @@ const col = b.color || BLDG_COLORS[0];
         ..._brRows(f => f.sky),
         trickstreet:{ top:0x14061f, bot:0x5a2a12, stars:true },   // a purple night going orange at the horizon
         sleighroad:{ top:0x0b1430, bot:0x3a5a8a, stars:true },     // a starry Christmas Eve
+        builderyard:{ top:0x6fa8dc, bot:0xf6d36b },   // a dusty yellow building-site sky
     };
     // Multiply a colour by the time-of-day tint so dawn and dusk still read on a custom sky.
     function _tintHex(hex, tintHex) {
@@ -19356,6 +19365,7 @@ const col = b.color || BLDG_COLORS[0];
         ..._brRows(f => f.props),
         trickstreet:['jackolantern','gravestone','deadbush'],
         sleighroad:['xmastree','snowdrift','lantern'],
+        builderyard:['crate','barrel','pipe'],
     };
     function PROPS_FOR(w) {
         const set = (w && PROP_SETS[w.id]) || PROP_SETS.city;
@@ -22072,6 +22082,24 @@ const col = b.color || BLDG_COLORS[0];
                     }
                     const wheel = new THREE.Mesh(TG.Torus(span*0.19, span*0.035, 8, 22), frameM);
                     wheel.position.set(cX, H*0.90, cZ); bg.add(wheel);
+                } else if (kind === 'scaffold') {          // 🏗️ builder's yard — a half-built tower in scaffolding, with a crane arm
+                    const core = new THREE.Mesh(TG.Box(Math.round(b.w*0.62), H*0.7, Math.round(b.h*0.62)), bodyMat);
+                    core.position.set(cX, H*0.35, cZ); core.castShadow = true; bg.add(core);
+                    const poleM = flat('scaf-pole', () => new THREE.MeshStandardMaterial({ color: 0x9aa3ab, metalness: 0.7, roughness: 0.35 }));
+                    const boardM = flat('scaf-board', () => new THREE.MeshStandardMaterial({ color: 0xf1c40f, roughness: 0.8 }));
+                    const hw = b.w*0.42, hh = b.h*0.42;
+                    for (const [px, pz] of [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]]) {
+                        const pole = new THREE.Mesh(TG.Cylinder(span*0.018, span*0.018, H*0.95, 6), poleM);
+                        pole.position.set(cX + px, H*0.475, cZ + pz); bg.add(pole);
+                    }
+                    for (const lv of [0.3, 0.6, 0.9]) {
+                        const deck = new THREE.Mesh(TG.Box(Math.round(b.w*0.9), Math.max(3, H*0.025), Math.round(b.h*0.9)), boardM);
+                        deck.position.set(cX, H*lv, cZ); bg.add(deck);
+                    }
+                    const mast = new THREE.Mesh(TG.Box(span*0.05, H*0.5, span*0.05), boardM);
+                    mast.position.set(cX + hw*0.6, H*1.2, cZ); bg.add(mast);
+                    const jib = new THREE.Mesh(TG.Box(span*0.7, span*0.035, span*0.035), boardM);
+                    jib.position.set(cX + hw*0.6 - span*0.2, H*1.45, cZ); bg.add(jib);
                 } else if (kind === 'glasslab') {          // lab — a glass dome over pipework
                     const glassM = flat('lab-glass|' + col, () => new THREE.MeshStandardMaterial({ color: _hex(col), transparent: true, opacity: 0.45, roughness: 0.08, metalness: 0.25 }));
                     const dome = new THREE.Mesh(TG.Sphere(span*0.48, 18, 12), glassM);
@@ -24635,6 +24663,18 @@ const col = b.color || BLDG_COLORS[0];
           trapTypes:[
               { type:'icepatch', emoji:'🧊', color:'#9fe3ff', dmg:3, effect:'slow', duration:150, label:'ICY ROAD!', art:'pit' },
               { type:'snowdrop', emoji:'❄️', color:'#ffffff', dmg:6, effect:'stun', duration:90, label:'AVALANCHE!', art:'electric' },
+          ] },
+        // 🏗️ The BUILDER'S YARD — a building site made for builders. Found in REBUILD: on its last level (50), put the
+        // 🗿 Giant affix on a 🛡️ Guard and get it to stand in front of the MART (REBUILD writes 'builderyard' here).
+        { id:'builderyard', name:"Builder's Yard", emoji:'🏗️', special:true, wavesNeeded:20,
+          hint:'Build something special in another game',
+          ground:'#8a7350', groundAlt:'#9c8460', fog:'#d8c08a', fogDensity:0.0010,
+          bldgColors:['#f1c40f','#e67e22','#7f8c8d','#d35400','#95a5a6'], shade:'rgba(60,40,0,0.08)',
+          bosses:['Furnace Titan','Drill Titan'],
+          trapTypes:[
+              { type:'wetcement', emoji:'🪣', color:'#9e9e9e', dmg:4,  effect:'slow', duration:200, label:'WET CEMENT!', art:'pit' },
+              { type:'nailtrap',  emoji:'📌', color:'#c0c0c0', dmg:7,  effect:'stun', duration:100, label:'NAILS!', art:'electric' },
+              { type:'girder',    emoji:'🏗️', color:'#f1c40f', dmg:12, effect:'knockback', duration:0, label:'FALLING GIRDER!', art:'boom' },
           ] },
         ...BACKROOMS_FLOORS.map(f => ({ id: f.id, name: 'Floor ' + f.n + ': ' + f.name, emoji: f.emoji, special: true, floor: f.n,
           wavesNeeded: 20, hint: 'Find the exit on Floor ' + (f.n - 1),
