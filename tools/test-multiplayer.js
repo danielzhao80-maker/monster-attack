@@ -80,6 +80,7 @@ let NET, player, remotePlayers = [], monsters = [], bullets = [], pickups = [], 
     usingCustomMap = false, customMap = [], customTraps = [];
 function ptInBld(){ return false; }
 function ptInWall(){ return null; }
+function blockedAt(){ return false; } function roofAt(){ return 0; } function tryJump(){ return false; } function fallTick(){}   // (🦘 jumping: no buildings in this test)
 function refreshChunks(){}
 function mouseWorldX(){ return player.x + 100; }
 function mouseWorldY(){ return player.y; }

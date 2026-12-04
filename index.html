@@ -3540,8 +3540,8 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
         NET._seq = (NET._seq || 0) + 1;
         _predHist.push({ seq: NET._seq, x: player ? player.x : 0, y: player ? player.y : 0 });
         if (_predHist.length > 120) _predHist.shift();
-        NET.hostConn.send({ t:'input', seq: NET._seq, mvx: _dir?_dir.x:0, mvy: _dir?_dir.y:0, keys: {...keys}, mx: mouseWorldX(), my: mouseWorldY(), shooting, angle: player ? player.angle : 0, pitch: (aimsVertically() && player) ? (player.pitch || 0) : 0, speedMode: player?player.speedMode:1, ability: NET._abilityFlag, reload: NET._reloadFlag, moveQ: NET._moveQFlag, moveF: NET._moveFFlag, domain: NET._domainFlag || false, useItem: NET._useItem || null, elemPick: (NET._elemPick === undefined ? null : NET._elemPick), elemNext: NET._elemNext || false });
-        NET._abilityFlag=false; NET._reloadFlag=false; NET._moveQFlag=false; NET._moveFFlag=false; NET._domainFlag=false; NET._useItem=null; NET._elemPick=undefined; NET._elemNext=false;
+        NET.hostConn.send({ t:'input', seq: NET._seq, mvx: _dir?_dir.x:0, mvy: _dir?_dir.y:0, keys: {...keys}, mx: mouseWorldX(), my: mouseWorldY(), shooting, angle: player ? player.angle : 0, pitch: (aimsVertically() && player) ? (player.pitch || 0) : 0, speedMode: player?player.speedMode:1, ability: NET._abilityFlag, reload: NET._reloadFlag, jump: NET._jumpFlag || false, moveQ: NET._moveQFlag, moveF: NET._moveFFlag, domain: NET._domainFlag || false, useItem: NET._useItem || null, elemPick: (NET._elemPick === undefined ? null : NET._elemPick), elemNext: NET._elemNext || false });
+        NET._abilityFlag=false; NET._reloadFlag=false; NET._jumpFlag=false; NET._moveQFlag=false; NET._moveFFlag=false; NET._domainFlag=false; NET._useItem=null; NET._elemPick=undefined; NET._elemNext=false;
     }
 
     // Declared HERE, above every use. It used to sit next to mpBroadcastState, 400 lines further
@@ -3708,8 +3708,9 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
         stepVelocity(p, dx, dy, spd);
         if (!p.vx && !p.vy) return;
         const nx = p.x + p.vx, ny = p.y + p.vy;
-        if (!ptInBld(nx, p.y, p.r) && !ptInWall(nx, p.y, p.r)) p.x = nx; else p.vx = 0;
-        if (!ptInBld(p.x, ny, p.r) && !ptInWall(p.x, ny, p.r)) p.y = ny; else p.vy = 0;
+        const ow = (p.z || 0) > 25;   // (🦘 the host sends your height)
+        if (!blockedAt(nx, p.y, p.r, p.z) && (ow || !ptInWall(nx, p.y, p.r))) p.x = nx; else p.vx = 0;
+        if (!blockedAt(p.x, ny, p.r, p.z) && (ow || !ptInWall(p.x, ny, p.r))) p.y = ny; else p.vy = 0;
     }
 
     // Everything a guest does per frame. The host owns the simulation, but the guest still has real
@@ -3756,7 +3757,7 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
             const px = m.x, py = m.y;
             // Zeroed flags are omitted from the packet, so clear them before applying what did arrive.
             m.hitFlash = 0; m.frozen = 0; m.stunned = 0; m.slow = 0; m.swallowed = 0;
-            m.phasing = false; m.hasShield = false; m.shieldUp = false;
+            m.phasing = false; m.hasShield = false; m.shieldUp = false; m.z = 0;
             Object.assign(m, md);
             m.tx = md.x; m.ty = md.y;                  // latest reported position (the [M] panel reads this)
             if (!fresh) { m.x = px; m.y = py; }
@@ -4068,6 +4069,7 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
             monsters: monsters.map(m=>{
                 if (m._nid === undefined) m._nid = ++_nidSeq;
                 const o = {i:m._nid, x:_r1(m.x), y:_r1(m.y), r:m.r, color:m.color, name:m.name, emoji:m.emoji, hp:Math.round(m.hp), maxHp:m.maxHp};
+                if (m.z) o.z = _r1(m.z);   // 🧗 up a building
                 if (m.hitFlash) o.hitFlash = m.hitFlash;
                 if (m.frozen) o.frozen = m.frozen;
                 if (m.stunned) o.stunned = m.stunned;
@@ -9248,7 +9250,9 @@ ${report.log.map(b => `[${b.type}] ${b.ts} ${b.msg}`).join('\n')}`;
         // 🎃 Trick-or-Treat Street (Halloween only): a street of small spooky houses to knock on.
         // 🏰 The candy castle's inside: tall grey stone walls (only built by enterCastle).
         // 🏗️ The Builder's Yard: half-built towers in steel scaffolding with yellow safety boards and a crane arm.
-        scaffold: { body:'scaffold',  w:[120,240], h:[120,240], hgt:[160,320], tall:0.20, tallHgt:[380,560], facade:'metal',   gap:100 },
+        // 🦘 Made for JUMPING: low decks you can jump onto from the ground (28–62), a few taller ones you reach from a
+        // deck (85–125), packed close so you can run and jump from roof to roof. (Monsters climb up after you!)
+        scaffold: { body:'scaffold',  w:[90,180],  h:[90,180],  hgt:[28,62],   tall:0.30, tallHgt:[85,125],  facade:'metal',   gap:45 },
         hwcastle: { body:'brwall', w:[40,40], h:[40,40], hgt:[220,220], tall:0, tallHgt:[220,220], facade:'stone', gap:0, cap:'#3d3d44' },
         hwhouse: { body:'brwall', w:[150,220], h:[160,210], hgt:[80,120], tall:0.1, tallHgt:[150,190], facade:'windows', gap:0, cap:'#3a1f12', street:true },
         xmhouse: { body:'xmwall', w:[150,220], h:[160,210], hgt:[80,120], tall:0.1, tallHgt:[150,190], facade:'windows', gap:0, cap:'#f5fbff', street:true },   // 🛷 snow on the roofs
@@ -9575,6 +9579,7 @@ const col = b.color || BLDG_COLORS[0];
         { st:'concretemaze', emoji:'\u2b1c', name:'Concrete Wall' },
         { st:'hwhouse', emoji:'\ud83c\udfda\ufe0f', name:'Spooky House' },
         { st:'xmhouse', emoji:'\ud83c\udfe0', name:'Snowy House' },
+        { st:'scaffold', emoji:'\ud83c\udfd7\ufe0f', name:'Scaffold' },
         { st:'hwcastle', emoji:'\ud83c\udff0', name:'Castle Wall' },
         ...BACKROOMS_FLOORS.map(f => ({ st: 'br' + f.n, emoji: f.emoji, name: f.name })),   // Backrooms floors 2–20
     ];
@@ -9885,6 +9890,20 @@ const col = b.color || BLDG_COLORS[0];
         }
         return false;
     }
+    // ---- 🦘 JUMPING and 🧗 CLIMBING ----
+    // [Space] jumps (about one storey: up to ~72 high). Buildings only block you when they're taller than your feet,
+    // so you can land on a roof, run across roofs and drop off the edge. Monsters CLIMB buildings in their way:
+    // they go up the wall, walk over the roof and drop down the other side. They only hit you near your height.
+    const JUMP_V = 8.5, GRAVITY = 0.5, STEP_UP = 4, CLIMB_SPEED = 2.4, REACH_Z = 40;
+    function roofAt(x, y, r) { let h = 0; for (const b of buildings) if (x+r>b.x && x-r<b.x+b.w && y+r>b.y && y-r<b.y+b.h) h = Math.max(h, bldgHeight(b)); return h; }
+    function blockedAt(x, y, r, z) { return ptInBldAt(x, y, r, (z || 0) + STEP_UP); }
+    function onGround(o) { return (o.z || 0) <= roofAt(o.x, o.y, (o.r || 14) * 0.5) + 0.5 && !(o.vz > 0); }
+    function tryJump(o) { if (!o || !onGround(o)) return false; o.vz = JUMP_V; return true; }
+    function fallTick(o) {   // gravity: land on whatever roof (or the ground) is under you
+        const g = roofAt(o.x, o.y, (o.r || 14) * 0.5); o.z = o.z || 0;
+        if (o.vz || o.z > g) { o.vz = (o.vz || 0) - GRAVITY; o.z += o.vz; if (o.z <= g) { o.z = g; o.vz = 0; } }
+    }
+    const sameLevel = (a, b) => Math.abs((a.z || 0) - (b.z || 0)) < REACH_Z;   // close enough in height to hit
     function isInShade(x, y) { for (const s of shadeZones) { if (x>s.x && x<s.x+s.w && y>s.y && y<s.y+s.h) return true; } return false; }
     function ptInWall(x, y, r) { for (const w of walls) { if (x+r>w.x-15 && x-r<w.x+15 && y+r>w.y-15 && y-r<w.y+15) return w; } return null; }
 
@@ -10155,7 +10174,7 @@ const col = b.color || BLDG_COLORS[0];
             if (closest) {
                 angle = Math.atan2(closest.y - p.y, closest.x - p.x);
                 // Aim at its chest rather than wherever the player happened to be looking
-                pitch = Math.atan2((closest.r||14)*1.8 - BULLET_EYE, closestDist);
+                pitch = Math.atan2((closest.z || 0) + (closest.r||14)*1.8 - BULLET_EYE - (p.z || 0), closestDist);   // (🧗 🦘 heights count)
             }
         }
         const horiz = Math.cos(pitch), vert = Math.sin(pitch);
@@ -10170,7 +10189,7 @@ const col = b.color || BLDG_COLORS[0];
             const b = {
                 // Muzzle sits 18 units along the aim ray, and the velocity is that same ray scaled to
                 // BULLET_SPEED — so the shot travels at one speed no matter how steeply you're aiming.
-                x: p.x+Math.cos(angle)*18*horiz, y: p.y+Math.sin(angle)*18*horiz, z: BULLET_EYE + vert*18,
+                x: p.x+Math.cos(angle)*18*horiz, y: p.y+Math.sin(angle)*18*horiz, z: BULLET_EYE + (p.z || 0) + vert*18,   // (🦘 from your real height)
                 vx: Math.cos(angle+spread)*BULLET_SPEED*horiz, vy: Math.sin(angle+spread)*BULLET_SPEED*horiz,
                 vz: vert*BULLET_SPEED,
                 life: 220, damage: p.sikunaBuff>0 ? Math.floor(p.damage*1.5) : p.damage,
@@ -10254,7 +10273,7 @@ const col = b.color || BLDG_COLORS[0];
             const dist = Math.hypot(m.x-p.x, m.y-p.y);
             const mA = Math.atan2(m.y-p.y, m.x-p.x);
             let ad = Math.abs(mA - p.angle); if (ad > Math.PI) ad = Math.PI*2 - ad;
-            if (dist < range + m.r && (ad < 0.8 || dist < p.r + m.r + 4)) { // point-blank ignores the swing arc
+            if (dist < range + m.r && sameLevel(p, m) && (ad < 0.8 || dist < p.r + m.r + 4)) { // point-blank ignores the swing arc (🦘 and not between a roof and the ground)
                 hitMonster(m, i, p.damage, true, true);
                 if (p.cls.lifeSteal) p.hp = Math.min(p.maxHp, p.hp + 1);
                 playerLifesteal();
@@ -13451,7 +13470,7 @@ const col = b.color || BLDG_COLORS[0];
             const EL = ELEMENTS;
             for (let i = 0; i < EL.length; i++) {
                 const a = ang + (i - (EL.length - 1) / 2) * 0.16;
-                bullets.push({ x: p.x + Math.cos(a)*20, y: p.y + Math.sin(a)*20, z: BULLET_EYE,
+                bullets.push({ x: p.x + Math.cos(a)*20, y: p.y + Math.sin(a)*20, z: BULLET_EYE + (p.z || 0),
                     vx: Math.cos(a)*BULLET_SPEED*1.15, vy: Math.sin(a)*BULLET_SPEED*1.15, vz: 0,
                     life: 240, damage: Math.floor(p.damage * 1.2), color: EL[i].color,
                     // petElement is the field the existing elemental on-hit switch reads. Inventing a
@@ -13567,7 +13586,7 @@ const col = b.color || BLDG_COLORS[0];
             const ang = Math.atan2(aimY - p.y, aimX - p.x);
             for (let i = 0; i < 5; i++) {
                 const a = ang + (i - 2) * 0.13;
-                bullets.push({ x:p.x+Math.cos(a)*20, y:p.y+Math.sin(a)*20, z:BULLET_EYE,
+                bullets.push({ x:p.x+Math.cos(a)*20, y:p.y+Math.sin(a)*20, z:BULLET_EYE + (p.z || 0),
                     vx:Math.cos(a)*BULLET_SPEED*1.35, vy:Math.sin(a)*BULLET_SPEED*1.35, vz:0,
                     life:260, damage:Math.floor(p.damage*1.5), color:'#6ab04c',
                     pierce:3, bemoji:'🏹', bsize:14 });
@@ -13934,15 +13953,18 @@ const col = b.color || BLDG_COLORS[0];
             // Identical to mpPredictLocal — same helper, same order, same collision handling.
             stepVelocity(rp, dx, dy, spd);
             const nx = rp.x + rp.vx, ny = rp.y + rp.vy;
-            if (!ptInBld(nx,rp.y,rp.r) && !ptInWall(nx,rp.y,rp.r)) rp.x = nx; else rp.vx = 0;
-            if (!ptInBld(rp.x,ny,rp.r) && !ptInWall(rp.x,ny,rp.r)) rp.y = ny; else rp.vy = 0;
+            const ow = (rp.z || 0) > 25;
+            if (!blockedAt(nx,rp.y,rp.r,rp.z) && (ow || !ptInWall(nx,rp.y,rp.r))) rp.x = nx; else rp.vx = 0;
+            if (!blockedAt(rp.x,ny,rp.r,rp.z) && (ow || !ptInWall(rp.x,ny,rp.r))) rp.y = ny; else rp.vy = 0;
         }
+        if (inp.jump) tryJump(rp);   // 🦘 the guest pressed Space
+        fallTick(rp);
         // Shooting (ranged only for remote — simplified)
         if (inp.shooting && rp.cls.type!=='melee' && rp.shootCooldown<=0 && !rp.reloading && rp.ammo>0) {
             rp.shootCooldown = rp.fireRate;
             rp.ammo--;
             const rPitch = inp.pitch || 0, rH = Math.cos(rPitch), rV = Math.sin(rPitch);
-            bullets.push({ x:rp.x+Math.cos(rp.angle)*18*rH, y:rp.y+Math.sin(rp.angle)*18*rH, z:BULLET_EYE+rV*18,
+            bullets.push({ x:rp.x+Math.cos(rp.angle)*18*rH, y:rp.y+Math.sin(rp.angle)*18*rH, z:BULLET_EYE+(rp.z || 0)+rV*18,
                 vx:Math.cos(rp.angle)*BULLET_SPEED*rH, vy:Math.sin(rp.angle)*BULLET_SPEED*rH, vz:rV*BULLET_SPEED,
                 life:220, damage:rp.damage, color:'#ffcc00' });
             if (rp.ammo<=0) { rp.reloading=true; rp.reloadTimer=60; }
@@ -14209,7 +14231,7 @@ const col = b.color || BLDG_COLORS[0];
             if (cheats.superSpeed) spd *= 3;
 
             // Invisible players phase THROUGH walls/buildings; also lets you escape if you end up stuck inside one
-            const phase = p.invisible || ptInBld(p.x,p.y,p.r) || ptInWall(p.x,p.y,p.r);
+            const phase = p.invisible || blockedAt(p.x,p.y,p.r,p.z) || ptInWall(p.x,p.y,p.r);   // (🦘 a roof you stand on doesn't count)
             // Your own body has the same mass everyone else's does — same helper, so single player and
             // co-op feel identical rather than the host gliding while guests ease.
             if (!Number.isFinite(spd) || spd <= 0) { p.vx = 0; p.vy = 0; }
@@ -14223,8 +14245,9 @@ const col = b.color || BLDG_COLORS[0];
                 for (let st = 0; st < totalSteps; st++) {
                     const nx = p.x + ux, ny = p.y + uy;
                     let moved = false;
-                    if (phase || (!ptInBld(nx,p.y,p.r) && !ptInWall(nx,p.y,p.r))) { p.x = nx; moved = true; } // no world edge
-                    if (phase || (!ptInBld(p.x,ny,p.r) && !ptInWall(p.x,ny,p.r))) { p.y = ny; moved = true; } // no world edge
+                    const overWall = (p.z || 0) > 25;   // 🦘 jumping clears player-built walls
+                    if (phase || (!blockedAt(nx,p.y,p.r,p.z) && (overWall || !ptInWall(nx,p.y,p.r)))) { p.x = nx; moved = true; } // no world edge
+                    if (phase || (!blockedAt(p.x,ny,p.r,p.z) && (overWall || !ptInWall(p.x,ny,p.r)))) { p.y = ny; moved = true; } // no world edge
                     if (!moved) break;
                     // Stop on trap so the trap-trigger loop below catches us
                     let onTrap = false;
@@ -14236,6 +14259,7 @@ const col = b.color || BLDG_COLORS[0];
             }
         }
 
+        fallTick(p);   // 🦘
         if (cameraMode === 'topdown' && !keys['arrowleft'] && !keys['arrowright']) p.angle = Math.atan2(mouseWorldY() - p.y, mouseWorldX() - p.x);
 
         // Flame class: fire trail
@@ -14307,7 +14331,7 @@ const col = b.color || BLDG_COLORS[0];
                     // A zombie is a body standing on the ground, roughly 3.5 radii tall (see
                     // makeMonsterMesh). A shot has to pass through that band of height to connect —
                     // fire over its head and it sails past, which is the whole point of aiming up.
-                    if (b.z > (m.r||14) * 3.6) continue;
+                    if (b.z > (m.z || 0) + (m.r||14) * 3.6 || b.z < (m.z || 0) - 4) continue;   // (🧗 a monster up on a roof)
                     if (Math.hypot(b.x-m.x, b.y-m.y) < m.r+3) {
                         const _hx = m.x, _hy = m.y;
                         if (b.eff) applyBulletStatus(b, m, j); // weapon-themed status effect
@@ -14534,9 +14558,15 @@ const col = b.color || BLDG_COLORS[0];
                 let my = m.y + Math.sin(angle)*m.speed*speedMult;
                 // Ghost phases through walls
                 if (!m.phasing) {
-                    if (ptInBld(mx,my,m.r) || ptInWall(mx,my,m.r)) {
-                        if (!ptInBld(mx,m.y,m.r)&&!ptInWall(mx,m.y,m.r)) my=m.y;
-                        else if (!ptInBld(m.x,my,m.r)&&!ptInWall(m.x,my,m.r)) mx=m.x;
+                    m.climbing = false;
+                    // 🧗 a building in the way: climb it (straight up the wall), then walk over the roof
+                    if (!m.swimBound && blockedAt(mx, my, m.r, m.z) && !ptInWall(mx, my, m.r)) {
+                        const top = roofAt(mx, my, m.r);
+                        m.z = Math.min(top, (m.z || 0) + CLIMB_SPEED * Math.max(0.6, speedMult)); if (top - m.z <= STEP_UP) m.z = top;   // (over the top)
+                        m.climbing = true; mx = m.x; my = m.y;
+                    } else if (blockedAt(mx,my,m.r,m.z) || ptInWall(mx,my,m.r)) {
+                        if (!blockedAt(mx,m.y,m.r,m.z)&&!ptInWall(mx,m.y,m.r)) my=m.y;
+                        else if (!blockedAt(m.x,my,m.r,m.z)&&!ptInWall(m.x,my,m.r)) mx=m.x;
                         else { mx=m.x; my=m.y; }
                     }
                 }
@@ -14556,6 +14586,7 @@ const col = b.color || BLDG_COLORS[0];
                 }
                 m.x = mx; m.y = my;
             }
+            if (!m.climbing && !m.phasing) { const g = roofAt(m.x, m.y, m.r || 12); if ((m.z || 0) > g) m.z = Math.max(g, m.z - 5); }   // 🧗 drop off a roof (once it's right off it)
             if (m.hitFlash > 0) m.hitFlash--;
 
             // Ranged: shoot (Frost shoots ice with freeze)
@@ -14582,7 +14613,7 @@ const col = b.color || BLDG_COLORS[0];
             }
 
             // Miku: swallow player on contact
-            if (m.canSwallow && dist < m.r + p.r + 5 && p.invincible <= 0 && p.teleporting <= 0 && p.stunned <= 0 && !(p===player && cheats.godMode) && !p.invisible && !(p.disableImmune>0)) {
+            if (m.canSwallow && dist < m.r + p.r + 5 && sameLevel(m, p) && p.invincible <= 0 && p.teleporting <= 0 && p.stunned <= 0 && !(p===player && cheats.godMode) && !p.invisible && !(p.disableImmune>0)) {
                 p.stunned = 60; // 1 second
                 if (p===player) { SFX.freeze(); showStatus('SWALLOWED!', '#39c5bb'); }
             }
@@ -14643,7 +14674,7 @@ const col = b.color || BLDG_COLORS[0];
             // Gojo's Infinity: whatever is coming at him crawls to a stop a hand's width away.
             infinityHold(m, _mox, _moy);
             // Contact damage (Miku doesn't deal damage while player is swallowed, ghost invisible = safe)
-            if (dist < m.r + p.r && p.invincible <= 0 && p.teleporting <= 0 && !p.invisible && !(m.canSwallow && p.stunned > 0)) {
+            if (dist < m.r + p.r && sameLevel(m, p) && p.invincible <= 0 && p.teleporting <= 0 && !p.invisible && !(m.canSwallow && p.stunned > 0)) {   // (🦘 not if you're up on a roof above it)
                 if (p.shieldUp && p.cls.hasPlayerShield) { if(p===player){SFX.shield();showStatus('SHIELD BLOCK!','#bdc3c7');} p.shieldUp=false;p.shieldRecharge=0;p.invincible=20;continue; }
                 if (p.cls.reflectEvery) {
                     p.hitsTaken = (p.hitsTaken||0) + 1;
@@ -17560,6 +17591,9 @@ const col = b.color || BLDG_COLORS[0];
         // Drop shadow (ellipse on ground)
         ctx.fillStyle='rgba(0,0,0,0.22)';
         ctx.beginPath(); ctx.ellipse(p.x, p.y+R+2, R*0.9, R*0.35, 0, 0, Math.PI*2); ctx.fill();
+        // 🦘 in the air: drawn a little higher and bigger (the shadow stays on the ground below)
+        const _air = Math.max(0, (p.z || 0) - roofAt(p.x, p.y, R * 0.5));
+        if (_air > 0.5) { const sc = 1 + Math.min(0.4, _air / 180); ctx.translate(p.x, p.y - _air * 0.5); ctx.scale(sc, sc); ctx.translate(-p.x, -p.y); }
 
         // Rarity aura (soft glow matching class rarity)
         const rc = p.cls.rarityColor || '#dfe6e9';
@@ -22433,7 +22467,7 @@ const col = b.color || BLDG_COLORS[0];
                     bob += Math.abs(Math.sin(m._wstep || 0)) * (m.r||14) * 0.05 * m._wamp; // a step, not a hover
                 }
                 // Humanoid zombie — group origin sits at the feet (y=0 on the ground)
-                mesh.position.set(m.x, bob, m.y);
+                mesh.position.set(m.x, bob + (m.z || 0), m.y);   // (🧗 up a building)
                 // Always face the player — front of the mesh is +Z, so aim its forward at the player
                 const dx = player.x - m.x, dz = player.y - m.y;
                 mesh.rotation.y = Math.atan2(dx, dz);
@@ -22563,7 +22597,7 @@ const col = b.color || BLDG_COLORS[0];
         _syncMap(remoteMeshes, remotePlayers,
             rp => makePlayerFigure(rp.cls),
             (mesh, rp) => {
-                mesh.position.set(rp.x, 0, rp.y);
+                mesh.position.set(rp.x, rp.z || 0, rp.y);   // (🦘)
                 mesh.rotation.y = -rp.angle + Math.PI/2;      // face the way they are actually looking
                 // Walk bob, so a teammate crossing the map reads as walking rather than gliding.
                 const mv = (rp._lastX !== undefined) ? Math.hypot(rp.x - rp._lastX, rp.y - rp._lastY) : 0;
@@ -22613,7 +22647,7 @@ const col = b.color || BLDG_COLORS[0];
         const bobY = gait * step * 2.0;
         const bobX = gait * Math.cos(_three._bobPhase) * 1.0;
         const roll = gait * Math.cos(_three._bobPhase) * 0.012;   // the head tips into each stride
-        const camY = 22 + bobY + breath;
+        const camY = 22 + bobY + breath + (player.z || 0);   // 🦘 jumping / standing on a roof lifts your eyes
         camera.position.set(player.x + Math.cos(player.angle + Math.PI/2) * bobX, camY, player.y + Math.sin(player.angle + Math.PI/2) * bobX);
         const pitch = player.pitch || 0;
         const horiz = Math.cos(pitch);
@@ -23089,6 +23123,7 @@ const col = b.color || BLDG_COLORS[0];
             }
             // Bounce animation
             const bounce = Math.sin(Date.now()/200 + m.x) * 1.5;
+            if (m.climbing) { ctx.font = '14px serif'; ctx.textAlign = 'center'; ctx.fillText('🧗', m.x + m.r, m.y - m.r); }   // 🧗 climbing a building
 
             // HP bar (color shifts green → yellow → red as HP drops)
             if (m.hp < m.maxHp) _upright(m.x, m.y, () => {
@@ -26573,6 +26608,7 @@ const col = b.color || BLDG_COLORS[0];
         }
         if (k==='m' && gameRunning) { _mpDiagOn = !_mpDiagOn; renderMpDiag(); return; }   // multiplayer diagnostics
         if (gamePaused) return;
+        if (k === ' ' && gameRunning) { e.preventDefault(); if (NET.mode === 'client') NET._jumpFlag = true; else tryJump(player); }   // 🦘 jump
         keys[k]=true;
         if (NET.mode==='client') {
             if (k==='r') NET._reloadFlag = true;
