@@ -10552,11 +10552,11 @@ const col = b.color || BLDG_COLORS[0];
     const FORM_KEYS = Object.keys(FORMS);
     // ======================== 🤖 THE MECH SECRET ========================
     // As the 🔨 Builder, in the 🏗️ Builder's Yard, with the 🤖 Robot Minion pet and the 🤖 Mechanical Shooter title (from the
-    // dealer mystery in Buckshot Roulette): every wall you build has a 10% chance to power up a WORKING MECH that fights for
+    // dealer mystery in Buckshot Roulette): every wall you build has a 50% chance to power up a WORKING MECH that fights for
     // you. Walk up to it and press [N] to climb in; [1]–[4] switch its modes (Gatling → Rockets → Fortress → Overdrive, each
     // with more weapons); [N] again to climb out (it keeps fighting).
     const MECH_MODES = ['mechgun', 'mechrocket', 'mechfort', 'mechover'];
-    const MECH_CHANCE = 0.10, MECH_HP = 900, MECH_REACH = 70;
+    const MECH_CHANCE = 0.50, MECH_HP = 900, MECH_REACH = 70;
     function arcadeMechShooter() {
         try { return (window.ArcadeShop && ArcadeShop.mechShooter) ? ArcadeShop.mechShooter() : !!JSON.parse(localStorage.getItem('daniels-arcade-v1') || '{}').mechShooter; } catch (e) { return false; }
     }
@@ -13337,7 +13337,7 @@ const col = b.color || BLDG_COLORS[0];
             const wx = p.x + Math.cos(p.angle)*40, wy = p.y + Math.sin(p.angle)*40;
             // Say so when there is no room. A placement that refuses in silence is the same
             // experience as a key that does nothing.
-            if (!ptInBld(wx, wy, 15)) { walls.push({ x: wx, y: wy, hp: 3, kind: 'brick' }); SFX.build(); maybeSpawnMech(p, wx, wy); }   // (🤖 10%: a mech)
+            if (!ptInBld(wx, wy, 15)) { walls.push({ x: wx, y: wy, hp: 3, kind: 'brick' }); SFX.build(); maybeSpawnMech(p, wx, wy); }   // (🤖 50%: a mech)
             else if (p === player) showStatus('🧱 No room for a wall there.', '#b2bec3');
         }
 

@@ -138,8 +138,8 @@ check(q('player.cls.canBuild') && q("currentWorld.id") === 'builderyard', "(a �
 check(q('mechUnlocked(player)') === false, '…without the Mechanical Shooter title: no mech');
 q(`localStorage.setItem('daniels-arcade-v1', JSON.stringify({ robotMinion: true, mechShooter: true }));`);
 check(q('mechUnlocked(player)') === true, '…with it (and the Robot Minion): the mech can appear');
-check(q('maybeSpawnMech(player, player.x + 50, player.y, 0.5)') === false && q("allies.some(function (a) { return a.kind === 'mech'; })") === false, 'a normal build (90%): no mech');
-check(q('maybeSpawnMech(player, player.x + 50, player.y, 0.05)') === true && q("allies.filter(function (a) { return a.kind === 'mech'; }).length") === 1, '🤖 10%: a WORKING MECH powers up');
+check(q('maybeSpawnMech(player, player.x + 50, player.y, 0.6)') === false && q("allies.some(function (a) { return a.kind === 'mech'; })") === false, 'an unlucky build (50%): no mech');
+check(q('MECH_CHANCE') === 0.5 && q('maybeSpawnMech(player, player.x + 50, player.y, 0.4)') === true && q("allies.filter(function (a) { return a.kind === 'mech'; }).length") === 1, '🤖 50% a wall: a WORKING MECH powers up');
 check(q('maybeSpawnMech(player, player.x, player.y, 0.01)') === false, '…only one at a time');
 q(`var __mech = allies.find(function (a) { return a.kind === 'mech'; }); monsters = [{ x: __mech.x + 150, y: __mech.y, r: 12, hp: 999, maxHp: 999, speed: 0, damage: 1, name: 'Target', emoji: '🧟', color: '#7bae5a' }];
    var __b0 = bullets.length; for (var i = 0; i < 20; i++) mechAllyTick(__mech);`);
