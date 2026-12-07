@@ -152,6 +152,15 @@ check(q('__m.climbing === true') && q('__m.z') > 0 && q('__m.x') < q('buildings[
 q('__frames(160);');
 check(q('__m.z') === 60 && q('__m.x') > q('buildings[0].x'), '…gets up onto the roof and walks over it', Math.round(q('__m.z')));
 check(q('sameLevel(__m, player)') && !q('sameLevel({ z: 0 }, player)'), '…monsters only hit you near your own height');
+// 📡 the Roof Bot (Robert's bot hunt)
+q(`window.__bots = []; window.ArcadeShop = Object.assign(window.ArcadeShop || {}, { botsFound: function () { return []; }, foundBot: function (id) { __bots.push(id); return true; } }); roofBotDone = null; roofT = 0;`);
+q('__setup(50); var __g = { x: buildings[0].x - 100, y: player.y, z: 0, vz: 0, r: 14 }; for (var i = 0; i < 400; i++) roofBotTick(__g);');
+check(q('__bots.length') === 0, '📡 standing on the ground: no Roof Bot');
+q('var __u = { x: buildings[0].x + 40, y: buildings[0].y + 40, z: 50, vz: 0, r: 14 }; for (var i = 0; i < 299; i++) roofBotTick(__u);');
+check(q('__bots.length') === 0, '…on a roof: it beeps…');
+check(q('roofBotTick(__u)') === true && q('__bots.join()') === 'roofbot' && q('roofBotTick(__u)') === false, '…5 seconds up there: 🤖 a ROOF BOT! (once)');
+q('delete window.ArcadeShop.foundBot; delete window.ArcadeShop.botsFound;');
+
 // the Builder's Yard: made for jumping
 q(`currentWorld = findWorld('builderyard'); usingCustomMap = false; generateBuildings();`);
 const hs = q('JSON.stringify(buildings.map(function (b) { return bldgHeight(b); }))'); const H = JSON.parse(hs);

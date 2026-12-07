@@ -9932,6 +9932,20 @@ const col = b.color || BLDG_COLORS[0];
         const g = roofAt(o.x, o.y, (o.r || 14) * 0.5); o.z = o.z || 0;
         if (o.vz || o.z > g) { o.vz = (o.vz || 0) - GRAVITY; o.z += o.vz; if (o.z <= g) { o.z = g; o.vz = 0; } }
     }
+    // 📡 THE ROOF BOT (Robert's bot hunt): stand on a roof for 5 seconds and the "antenna" up there starts beeping… it's a bot!
+    let roofT = 0, roofBotDone = null;
+    function roofBotTick(p) {
+        if (roofBotDone === null) { try { roofBotDone = !!(window.ArcadeShop && ArcadeShop.botsFound && ArcadeShop.botsFound().includes('roofbot')); } catch (e) { roofBotDone = false; } }
+        if (roofBotDone) return false;
+        roofT = ((p.z || 0) > 10 && onGround(p)) ? roofT + 1 : 0;
+        const say = (t) => { if (typeof showStatus === 'function') showStatus(t, '#00d2d3'); };
+        if (roofT === 60) say('📡 …beep… something is up here on the roof…');
+        if (roofT === 180) say('📡 BEEP BEEP — it\'s getting louder…');
+        if (roofT < 300) return false;
+        roofBotDone = true; say('🤖 A ROOF BOT was hiding up here, pretending to be an antenna!');
+        try { window.ArcadeShop && ArcadeShop.foundBot && ArcadeShop.foundBot('roofbot'); } catch (e) {}
+        return true;
+    }
     const sameLevel = (a, b) => Math.abs((a.z || 0) - (b.z || 0)) < REACH_Z;   // close enough in height to hit
     function isInShade(x, y) { for (const s of shadeZones) { if (x>s.x && x<s.x+s.w && y>s.y && y<s.y+s.h) return true; } return false; }
     function ptInWall(x, y, r) { for (const w of walls) { if (x+r>w.x-15 && x-r<w.x+15 && y+r>w.y-15 && y-r<w.y+15) return w; } return null; }
@@ -14384,6 +14398,7 @@ const col = b.color || BLDG_COLORS[0];
         }
 
         fallTick(p);   // 🦘
+        roofBotTick(p);   // 📡
         if (cameraMode === 'topdown' && !keys['arrowleft'] && !keys['arrowright']) p.angle = Math.atan2(mouseWorldY() - p.y, mouseWorldX() - p.x);
 
         // Flame class: fire trail
