@@ -9932,17 +9932,17 @@ const col = b.color || BLDG_COLORS[0];
         const g = roofAt(o.x, o.y, (o.r || 14) * 0.5); o.z = o.z || 0;
         if (o.vz || o.z > g) { o.vz = (o.vz || 0) - GRAVITY; o.z += o.vz; if (o.z <= g) { o.z = g; o.vz = 0; } }
     }
-    // 📡 THE ROOF BOT (Robert's bot hunt): stand on a roof for 5 seconds and the "antenna" up there starts beeping… it's a bot!
-    let roofT = 0, roofBotDone = null;
-    function roofBotTick(p) {
-        if (roofBotDone === null) { try { roofBotDone = !!(window.ArcadeShop && ArcadeShop.botsFound && ArcadeShop.botsFound().includes('roofbot')); } catch (e) { roofBotDone = false; } }
-        if (roofBotDone) return false;
-        roofT = ((p.z || 0) > 10 && onGround(p)) ? roofT + 1 : 0;
+    // 📡 THE ROOF BOT (Robert's bot hunt): stand on a roof for 5 seconds and the "antenna" up there starts beeping… it's a bot! (It tells you a 🔑 code.)
+    let roofT = 0;
+    function roofBotTick(p) {   // (you can find him again: come down off the roof and go back up)
+        if (!((p.z || 0) > 10 && onGround(p))) { roofT = 0; return false; }
+        if (roofT < 0) return false;
+        roofT++;
         const say = (t) => { if (typeof showStatus === 'function') showStatus(t, '#00d2d3'); };
         if (roofT === 60) say('📡 …beep… something is up here on the roof…');
         if (roofT === 180) say('📡 BEEP BEEP — it\'s getting louder…');
         if (roofT < 300) return false;
-        roofBotDone = true; say('🤖 A ROOF BOT was hiding up here, pretending to be an antenna!');
+        roofT = -1; say('🤖 A ROOF BOT was hiding up here, pretending to be an antenna!');
         try { window.ArcadeShop && ArcadeShop.foundBot && ArcadeShop.foundBot('roofbot'); } catch (e) {}
         return true;
     }
