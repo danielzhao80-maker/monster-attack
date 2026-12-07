@@ -150,6 +150,8 @@ check(q('toggleMech(player)') === false, '[N] too far from it: nothing');
 q('player.x = __mech.x + 20; player.y = __mech.y; var __hp0 = player.maxHp;');
 check(q('toggleMech(player)') === true && q('!!player.pilot') && q("player.form.key") === 'mechgun' && q('player.maxHp') > q('__hp0'), '[N] next to it: you climb in — 🦾 Gatling mode, with armour', cw);
 check(q("!allies.some(function (a) { return a.kind === 'mech'; })"), '…(it is you now)');
+q('renderMechHud(player);');
+check(/\[1\] 🦾 Gatling/.test(q("document.getElementById('mech-hud').innerHTML")) && /\[4\] ⚡ Overdrive/.test(q("document.getElementById('mech-hud').innerHTML")) && /2 guns/.test(q("document.getElementById('mech-hud').innerHTML")) && q("document.getElementById('mech-hud').style.display") === 'block', '🤖 the HUD shows every mode and the weapons, above the class abilities');
 check(q('mechMode(player, 1)') === true && q("player.form.key") === 'mechrocket' && q("FORMS.mechrocket.rockets"), '[2] 🚀 Rockets mode');
 check(q('mechMode(player, 2)') === false, '…a short wait between switches');
 q('player.pilot.swapAt = 0;');
@@ -157,6 +159,8 @@ check(q('mechMode(player, 2)') === true && q("FORMS.mechfort.defense") > 0, '[3]
 q('player.pilot.swapAt = 0;');
 check(q('mechMode(player, 3)') === true && q("FORMS.mechover.spray") === 3 && q("FORMS.mechover.rockets") && q("FORMS.mechover.crit") > 0, '[4] ⚡ Overdrive: every weapon at once');
 check(['mechgun', 'mechrocket', 'mechfort', 'mechover'].every((k, i, a) => i === 0 || q(`Object.keys(FORMS.${k}).length >= Object.keys(FORMS.${a[i - 1]}).length`)), '…each mode has more than the one before');
+q('player.pilot.swapAt = 0; mechMode(player, 1); renderMechHud(player);');
+check(/rockets/.test(q("document.getElementById('mech-hud').innerHTML")), '…it updates with the mode (🚀 rockets)');
 check(q('toggleMech(player)') === true && !q('player.pilot') && !q('player.form') && q("allies.some(function (a) { return a.kind === 'mech'; })") && q('player.maxHp') === q('__hp0'), '[N] again: climb out — the mech stays and keeps fighting');
 // plays and draws
 q(`for (var f = 0; f < 60; f++) { __clock += 16.7; gameLoop(__clock); } cameraMode = 'fp3d'; for (var f = 0; f < 30; f++) { __clock += 16.7; gameLoop(__clock); }`);

@@ -307,6 +307,8 @@
             </div>
             <div id="elem-picker" style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw;z-index:6;"></div>
             <div id="ability-hud-3d" style="position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:none;pointer-events:none;background:rgba(0,0,0,0.55);color:#fff;font-family:'Fredoka One',cursive;font-size:0.9em;padding:6px 16px;border-radius:20px;letter-spacing:0.5px;max-width:min(92vw,700px);text-align:center;line-height:1.4;box-shadow:0 2px 8px rgba(0,0,0,0.4);"></div>
+            <!-- 🤖 the mech: its modes and the current mode's weapons, above your class abilities (only while piloting / next to it) -->
+            <div id="mech-hud" style="position:absolute;left:50%;bottom:104px;transform:translateX(-50%);display:none;line-height:1.5;width:max-content;pointer-events:none;background:rgba(20,24,28,0.78);border:2px solid #95a5a6;color:#fff;font-family:'Fredoka One',cursive;font-size:0.85em;padding:6px 12px;border-radius:14px;text-align:center;max-width:94%;z-index:6"></div>
             <!-- Player level + XP, bottom-left corner of the game view (mirrors the minimap top-right) -->
             <div id="plevel-hud" style="position:absolute;left:12px;bottom:12px;display:none;pointer-events:none;text-align:left;background:rgba(0,0,0,0.55);border:2px solid rgba(255,255,255,0.4);border-radius:8px;padding:6px 10px;box-shadow:0 2px 6px rgba(0,0,0,0.4);">
                 <div id="pxp-gain" style="position:absolute;left:10px;bottom:100%;margin-bottom:4px;white-space:nowrap;font-family:'Fredoka One',cursive;font-size:0.85em;color:#7bed9f;text-shadow:0 2px 5px rgba(0,0,0,0.95);opacity:0;"></div>
@@ -10601,6 +10603,34 @@ const col = b.color || BLDG_COLORS[0];
         enterForm(p, MECH_MODES[0]);
         if (p === player) showStatus('🤖 YOU ARE PILOTING THE MECH! [1] Gatling · [2] Rockets · [3] Fortress · [4] Overdrive · [N] climb out', '#feca57');
         return true;
+    }
+    // 🤖 the HUD above your class abilities: every mode with its key (the one you're in lit up) + what it does
+    const MECH_MODE_LABEL = ['🦾 Gatling', '🚀 Rockets', '🛡️ Fortress', '⚡ Overdrive'];
+    function mechWeapons(F) {
+        const w = [];
+        w.push(F.spray ? `🔫 ${F.spray} guns` : '🔫 gun');
+        if (F.rockets) w.push('🚀 rockets');
+        if (F.defense) w.push(`🛡️ shield −${F.defense}%`);
+        if (F.aura) w.push('🔥 burning aura');
+        if (F.crit) w.push(`🎯 crits +${F.crit}%`);
+        if (F.dodge) w.push(`💨 dodge ${Math.round(F.dodge * 100)}%`);
+        w.push(`❤️ +${F.hpBonus} armour`);
+        w.push(F.speedMult >= 1 ? '⏩ fast' : F.speedMult <= 0.6 ? '🐢 slow' : '🚶 steady');
+        return w;
+    }
+    let _mechHudSig = '';
+    function renderMechHud(p) {
+        const el = document.getElementById('mech-hud'); if (!el) return;
+        let html = '';
+        if (p && p.pilot) {
+            const cur = p.pilot.mode | 0, F = FORMS[MECH_MODES[cur]];
+            html = `<div style="margin-bottom:3px">${MECH_MODE_LABEL.map((l, i) => `<span style="display:inline-block;margin:0 3px;padding:1px 7px;border-radius:9px;${i === cur ? 'background:' + FORMS[MECH_MODES[i]].color + ';color:#111' : 'background:rgba(255,255,255,0.1);opacity:0.75'}">[${i + 1}] ${l}</span>`).join('')}</div>`
+                 + `<div style="font-size:0.92em">${mechWeapons(F).join(' · ')} · <b>[N]</b> climb out</div>`;
+        } else if (p && allies.some(a => a.kind === 'mech' && Math.hypot(a.x - p.x, a.y - p.y) < MECH_REACH + 40)) {
+            html = '🤖 <b>[N]</b> get in the mech';
+        }
+        if (html === _mechHudSig) return;
+        _mechHudSig = html; el.innerHTML = html; el.style.display = html ? 'block' : 'none';
     }
     function mechMode(p, i) {
         if (!p || !p.pilot || !MECH_MODES[i] || p.pilot.mode === i) return false;
@@ -23655,6 +23685,7 @@ const col = b.color || BLDG_COLORS[0];
             if (a3d.style.display !== disp) a3d.style.display = disp;
             if (show3d) _setHud('ability-hud-3d', abilityText);
         }
+        renderMechHud(p);   // 🤖
         // Touch (mobile) ability buttons — show class-specific icons instead of generic ones.
         // These only depend on the class and the two unlock flags, so recompute them when those
         // change rather than rebuilding the whole icon lookup on every frame.
