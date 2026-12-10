@@ -175,12 +175,14 @@ check(q('!!botWar') && q('player.hp') === 50 && q('player.maxHp') === 50, '…yo
 q('for (var i = 0; i < 200; i++) botWarTick();');
 check(q("monsters.filter(function (m) { return m.bot; }).length") >= 2 && q("monsters.every(function (m) { return !m.bot || m.maxHp === 100; })") && q('monsters.length === monsters.filter(function (m) { return m.bot; }).length'), '…the bots come: 100 HP each (double) — and no normal monsters');
 q('var __waves = []; for (var i = 0; i < 20000 && !botWar.master; i++) { botWarTick(); if (__waves[__waves.length - 1] !== botWar.wave) __waves.push(botWar.wave); monsters = monsters.filter(function (m) { return !m.bot || m.botMaster; }); }');
-check(q('__waves.join()') === '1,2,3,4,5,6,7,8,9,10' && q('botWar.killed') === 5 + 7 + 9 + 11 + 13 + 15 + 17 + 19 + 21 + 23, '…10 WAVES of bots (5 → 23 bots)', q('__waves.join()') + ' · ' + q('botWar.killed'));
-check(q('!!botWar.master') && q('botWar.master.botMaster === true'), '…all 10 waves down: the 👾 BOT MASTER comes, with guards');
+check(q('__waves.join()') === '1,2,3,4,5,6,7,8,9,10' && q('botWar.killed') === 5 + 7 + 9 + 11 + 13 + 15 + 17 + 19 + 21 && q('botWar.wave') === 10, '…waves 1–9: bots (5 → 21), and WAVE 10…', q('__waves.join()') + ' · ' + q('botWar.killed'));
+check(q('!!botWar.master') && q('botWar.master.botMaster === true'), '…is the 👾 BOT MASTER, with guards');
 q('monsters.push(botWar.master); for (var i = 0; i < 6; i++) makeBot(false); botWar.master.hp = 5; botWarTick();');
 check(q('botWar.master.hp') === 100, '…he REPAIRS himself while his guards stand');
 q('monsters = [botWar.master]; botWar.master.hp = 0; monsters = []; botWarTick();');
 check(q('__wars.join()') === 'ma' && !q('botWar'), '…guards down, then him: you beat the Bot Master (counts for 👑 King of the Bots)');
+q('gameRunning = true; botWarVictoryScreen();');
+check(/BOT INVASION BEATEN/.test(q("document.getElementById('go-title').textContent")) && q('gameRunning') === false && /All 10 waves/.test(q("document.getElementById('final-wave').textContent")), '…and the invasion ENDS: 👾 BOT INVASION BEATEN! (no more waves)');
 q('openRollScreen(); chosenClass = CLASSES[0]; startGame();');
 check(!q('botWar') && q('player.maxHp') > 50, 'a normal game afterwards is normal');
 q('window.__ready = false; allies = [];');
