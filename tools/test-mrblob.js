@@ -71,7 +71,7 @@ function getEl(id) {
   if (!_els[id]) _els[id] = (id === 'game' || id === 'game3d' || id === 'minimap') ? mkCanvas(id) : mkEl(id);
   return _els[id];
 }
-const store={};
+const store={ monster_attack_event_force: 'halloween' };   // (Halloween candy, whatever today's date is)
 const sandbox = {
   console,
   document: new Proxy(function(){}, { ...anyHandler, get(t,k){
