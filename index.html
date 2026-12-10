@@ -13976,10 +13976,11 @@ const col = b.color || BLDG_COLORS[0];
     const BOT_WAR = { youHp: 50, botHp: 100, waves: 10, guards: 6 };
     const botWaveSize = (n) => 3 + 2 * n;   // wave 1: 5 bots … wave 9: 21 (wave 10: the Bot Master)
     let botWar = null, botWarNext = false;
-    const botWarReady = () => { try { return !!(window.ArcadeShop && ArcadeShop.botWarReady && ArcadeShop.botWarReady()); } catch (e) { return false; } };
+    const botWarReady = () => { try { return !!(window.ArcadeShop && ArcadeShop.botWarOpen && ArcadeShop.botWarOpen('ma')); } catch (e) { return false; } };   // (one time only)
+    const botWarDone = () => { try { return ArcadeShop.botWarsWon().includes('ma'); } catch (e) { return false; } };
     function syncBotWarBtn() { const b = document.getElementById('botwar-btn'); if (b) b.style.display = botWarReady() ? '' : 'none'; }
     function startBotWarRun() {
-        if (!botWarReady()) { showStatus('🤖 Find all the hidden bots first (💬 Robert in REBUILD)', '#74b9ff'); return false; }
+        if (!botWarReady()) { showStatus(botWarDone() ? '👾 You already beat the Bot Invasion here — it was one time only!' : '🤖 Find all the hidden bots first (💬 Robert in REBUILD)', '#74b9ff'); return false; }
         openRollScreen(); botWarNext = true;
         return true;
     }

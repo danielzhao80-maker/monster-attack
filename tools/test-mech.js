@@ -166,7 +166,7 @@ check(q('toggleMech(player)') === true && !q('player.pilot') && !q('player.form'
 q(`for (var f = 0; f < 60; f++) { __clock += 16.7; gameLoop(__clock); } cameraMode = 'fp3d'; for (var f = 0; f < 30; f++) { __clock += 16.7; gameLoop(__clock); }`);
 check(true, 'the game runs and draws with the mech and the minion (top-down and 3D)');
 // ---- 🤖 the Bot Invasion (after Robert's bot hunt) ----
-q(`window.__wars = []; window.ArcadeShop = Object.assign(window.ArcadeShop || {}, { botWarReady: function () { return !!window.__ready; }, winBotWar: function (id) { __wars.push(id); return true; }, loseBotWar: function () { return true; } });`);
+q(`window.__wars = []; window.ArcadeShop = Object.assign(window.ArcadeShop || {}, { botWarOpen: function (id) { return !!window.__ready && __wars.indexOf(id) < 0; }, botWarsWon: function () { return __wars; }, winBotWar: function (id) { __wars.push(id); return true; }, loseBotWar: function () { return true; } });`);
 check(q('startBotWarRun()') === false, '🤖 no Bot Invasion before the bot hunt');
 q('window.__ready = true;');
 check(q('startBotWarRun()') === true && q('botWarNext') === true, '…after it: 🤖 Bot Invasion → pick your class');
@@ -183,6 +183,7 @@ q('monsters = [botWar.master]; botWar.master.hp = 0; monsters = []; botWarTick()
 check(q('__wars.join()') === 'ma' && !q('botWar'), '…guards down, then him: you beat the Bot Master (counts for 👑 King of the Bots)');
 q('gameRunning = true; botWarVictoryScreen();');
 check(/BOT INVASION BEATEN/.test(q("document.getElementById('go-title').textContent")) && q('gameRunning') === false && /All 10 waves/.test(q("document.getElementById('final-wave').textContent")), '…and the invasion ENDS: 👾 BOT INVASION BEATEN! (no more waves)');
+check(q('startBotWarRun()') === false && q('botWarNext') === false && q("document.getElementById('botwar-btn').style.display") !== '' , '…ONE TIME ONLY: the 🤖 Bot Invasion is gone once you have won it');
 q('openRollScreen(); chosenClass = CLASSES[0]; startGame();');
 check(!q('botWar') && q('player.maxHp') > 50, 'a normal game afterwards is normal');
 q('window.__ready = false; allies = [];');
