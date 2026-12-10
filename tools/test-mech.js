@@ -174,8 +174,9 @@ q(`chosenClass = CLASSES[0]; startGame(); cameraMode = 'topdown'; keys = {}; all
 check(q('!!botWar') && q('player.hp') === 50 && q('player.maxHp') === 50, '…you have 50 HP');
 q('for (var i = 0; i < 200; i++) botWarTick();');
 check(q("monsters.filter(function (m) { return m.bot; }).length") >= 2 && q("monsters.every(function (m) { return !m.bot || m.maxHp === 100; })") && q('monsters.length === monsters.filter(function (m) { return m.bot; }).length'), '…the bots come: 100 HP each (double) — and no normal monsters');
-q('for (var i = 0; i < 2000; i++) { botWarTick(); monsters = monsters.filter(function (m) { return !m.bot || m.botMaster; }); }');
-check(q('!!botWar.master') && q('botWar.master.botMaster === true'), '…12 bots down: the 👾 BOT MASTER comes, with guards');
+q('var __waves = []; for (var i = 0; i < 20000 && !botWar.master; i++) { botWarTick(); if (__waves[__waves.length - 1] !== botWar.wave) __waves.push(botWar.wave); monsters = monsters.filter(function (m) { return !m.bot || m.botMaster; }); }');
+check(q('__waves.join()') === '1,2,3,4,5,6,7,8,9,10' && q('botWar.killed') === 5 + 7 + 9 + 11 + 13 + 15 + 17 + 19 + 21 + 23, '…10 WAVES of bots (5 → 23 bots)', q('__waves.join()') + ' · ' + q('botWar.killed'));
+check(q('!!botWar.master') && q('botWar.master.botMaster === true'), '…all 10 waves down: the 👾 BOT MASTER comes, with guards');
 q('monsters.push(botWar.master); for (var i = 0; i < 6; i++) makeBot(false); botWar.master.hp = 5; botWarTick();');
 check(q('botWar.master.hp') === 100, '…he REPAIRS himself while his guards stand');
 q('monsters = [botWar.master]; botWar.master.hp = 0; monsters = []; botWarTick();');

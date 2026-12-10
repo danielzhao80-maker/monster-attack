@@ -13971,9 +13971,10 @@ const col = b.color || BLDG_COLORS[0];
 
     // ======================== 🤖 THE BOT INVASION ========================
     // Once every hidden bot is found (Robert's mission in REBUILD), the bots attack. You have 50 HP; every bot has
-    // DOUBLE — 100 HP, and double damage. First 12 bots, then the 👾 BOT MASTER with 6 guards. He REPAIRS himself
+    // DOUBLE — 100 HP, and double damage. 10 WAVES of bots (5, 7, 9 … 23), then the 👾 BOT MASTER with 6 guards. He REPAIRS himself
     // while any of his bots is still standing — destroy the guards first, then him. → 👑 King of the Bots (in all 4 games).
-    const BOT_WAR = { youHp: 50, botHp: 100, wave1: 12, guards: 6 };
+    const BOT_WAR = { youHp: 50, botHp: 100, waves: 10, guards: 6 };
+    const botWaveSize = (n) => 3 + 2 * n;   // wave 1: 5 bots … wave 10: 23
     let botWar = null, botWarNext = false;
     const botWarReady = () => { try { return !!(window.ArcadeShop && ArcadeShop.botWarReady && ArcadeShop.botWarReady()); } catch (e) { return false; } };
     function syncBotWarBtn() { const b = document.getElementById('botwar-btn'); if (b) b.style.display = botWarReady() ? '' : 'none'; }
@@ -14019,9 +14020,12 @@ const col = b.color || BLDG_COLORS[0];
         const bw = botWar; if (!bw || bw.won) return false;
         const bots = monsters.filter(m => m.bot && m.hp > 0);
         if (!bw.master) {
-            bw.killed = bw.spawned - bots.length;
-            if (bw.spawned < BOT_WAR.wave1 && --bw.cd <= 0) { makeBot(false); bw.spawned++; bw.cd = 45; }
-            if (bw.spawned >= BOT_WAR.wave1 && bots.length === 0) {
+            wave = bw.wave;   // (the HUD's wave number)
+            if (bw.spawned === 0 && bw.cd === 120) showStatus(`🤖 BOT WAVE ${bw.wave} / ${BOT_WAR.waves} — ${botWaveSize(bw.wave)} bots`, '#74b9ff');
+            if (bw.spawned < botWaveSize(bw.wave) && --bw.cd <= 0) { makeBot(false); bw.spawned++; bw.cd = Math.max(15, 45 - bw.wave * 3); }
+            if (bw.spawned >= botWaveSize(bw.wave) && bots.length === 0) {   // the wave is down
+                bw.killed += bw.spawned;
+                if (bw.wave < BOT_WAR.waves) { bw.wave++; bw.spawned = 0; bw.cd = 120; return false; }
                 bw.master = makeBot(true);
                 for (let i = 0; i < BOT_WAR.guards; i++) makeBot(false);
                 showStatus('👾 THE BOT MASTER IS HERE! He repairs himself while his bots stand — destroy the guards first!', '#e84118');
@@ -26778,7 +26782,7 @@ const col = b.color || BLDG_COLORS[0];
         player = createPlayer();
         botWar = null;
         if (botWarNext && NET.mode === 'single') {   // 🤖 THE BOT INVASION: 50 HP for you
-            botWar = { killed: 0, spawned: 0, cd: 120, master: null, won: false };
+            botWar = { wave: 1, killed: 0, spawned: 0, cd: 120, master: null, won: false };
             player.hp = player.maxHp = BOT_WAR.youHp;
         }
         botWarNext = false;
