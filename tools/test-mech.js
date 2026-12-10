@@ -165,5 +165,32 @@ check(q('toggleMech(player)') === true && !q('player.pilot') && !q('player.form'
 // plays and draws
 q(`for (var f = 0; f < 60; f++) { __clock += 16.7; gameLoop(__clock); } cameraMode = 'fp3d'; for (var f = 0; f < 30; f++) { __clock += 16.7; gameLoop(__clock); }`);
 check(true, 'the game runs and draws with the mech and the minion (top-down and 3D)');
+// ---- 🤖 the Bot Invasion (after Robert's bot hunt) ----
+q(`window.__wars = []; window.ArcadeShop = Object.assign(window.ArcadeShop || {}, { botWarReady: function () { return !!window.__ready; }, winBotWar: function (id) { __wars.push(id); return true; }, loseBotWar: function () { return true; } });`);
+check(q('startBotWarRun()') === false, '🤖 no Bot Invasion before the bot hunt');
+q('window.__ready = true;');
+check(q('startBotWarRun()') === true && q('botWarNext') === true, '…after it: 🤖 Bot Invasion → pick your class');
+q(`chosenClass = CLASSES[0]; startGame(); cameraMode = 'topdown'; keys = {}; allies = []; turrets = [];`);
+check(q('!!botWar') && q('player.hp') === 50 && q('player.maxHp') === 50, '…you have 50 HP');
+q('for (var i = 0; i < 200; i++) botWarTick();');
+check(q("monsters.filter(function (m) { return m.bot; }).length") >= 2 && q("monsters.every(function (m) { return !m.bot || m.maxHp === 100; })") && q('monsters.length === monsters.filter(function (m) { return m.bot; }).length'), '…the bots come: 100 HP each (double) — and no normal monsters');
+q('for (var i = 0; i < 2000; i++) { botWarTick(); monsters = monsters.filter(function (m) { return !m.bot || m.botMaster; }); }');
+check(q('!!botWar.master') && q('botWar.master.botMaster === true'), '…12 bots down: the 👾 BOT MASTER comes, with guards');
+q('monsters.push(botWar.master); for (var i = 0; i < 6; i++) makeBot(false); botWar.master.hp = 5; botWarTick();');
+check(q('botWar.master.hp') === 100, '…he REPAIRS himself while his guards stand');
+q('monsters = [botWar.master]; botWar.master.hp = 0; monsters = []; botWarTick();');
+check(q('__wars.join()') === 'ma' && !q('botWar'), '…guards down, then him: you beat the Bot Master (counts for 👑 King of the Bots)');
+q('openRollScreen(); chosenClass = CLASSES[0]; startGame();');
+check(!q('botWar') && q('player.maxHp') > 50, 'a normal game afterwards is normal');
+q('window.__ready = false; allies = [];');
+check(q('callBotArmy(player)') === false && q('allies.length') === 0, '👑 no Bot Army before King of the Bots');
+q('window.ArcadeShop.botKing = function () { return true; }; botArmyAt = 0;');
+check(q('callBotArmy(player, 1000)') === true && q("allies.filter(function (a) { return a.kind === 'botarmy'; }).length") === 10, '…King of the Bots: [J] calls the 🤖 BOT ARMY (10 bots)');
+check(q('callBotArmy(player, 2000)') === false, '…once a minute');
+q('monsters = [{ x: player.x + 80, y: player.y, r: 14, hp: 1e6, maxHp: 1e6, speed: 0, damage: 0, name: "Dummy", emoji: "🧟", color: "#0f0", hitFlash: 0, slow: 0, stunned: 0, swallowed: 0, frozen: 0 }]; for (var f = 0; f < 60; f++) { __clock += 16.7; gameLoop(__clock); }');
+check(q('monsters[0] ? monsters[0].hp < 1e6 : true'), '…a FULL BOT ATTACK on the monsters');
+q("cameraMode = 'fp3d'; for (var f = 0; f < 10; f++) { __clock += 16.7; gameLoop(__clock); } cameraMode = 'topdown'; delete window.ArcadeShop.botKing; allies = [];");
+
+
 console.log('\n' + (ok ? 'MECH PASS' : 'MECH FAIL'));
 process.exit(ok ? 0 : 1);

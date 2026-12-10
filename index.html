@@ -494,6 +494,7 @@
         <button class="btn" onclick="savePlayerName(); openRollScreen()">New Game</button>
         <button class="btn btn-fight" id="continue-btn" onclick="loadGame()" style="display:none;">Continue</button>
         <button class="btn" style="background:linear-gradient(180deg,#0abde3,#0077b6);box-shadow:0 4px 0 #003d5b,0 6px 15px rgba(0,0,0,0.15);" onclick="openMpMenu()">Multiplayer</button>
+        <button class="btn" id="botwar-btn" style="display:none;background:linear-gradient(180deg,#74b9ff,#0652dd);box-shadow:0 4px 0 #062a6b,0 6px 15px rgba(0,0,0,0.15);" onclick="startBotWarRun()">🤖 Bot Invasion</button>
         <p id="save-info" style="color:#a29bfe; font-size:0.85em; margin-top:8px; font-weight:700; display:none;"></p>
         <div id="code-pad">
             <h3>Enter Code</h3>
@@ -9952,6 +9953,7 @@ const col = b.color || BLDG_COLORS[0];
 
     // ======================== ROLL SCREEN ========================
     function openRollScreen() {
+        botWarNext = false;   // (🤖 startBotWarRun turns it back on)
         // A normal run is on the generated world. mmPlay() re-sets this immediately after calling in,
         // which is what distinguishes "Play" from "Play My Map".
         usingCustomMap = false;
@@ -13967,6 +13969,77 @@ const col = b.color || BLDG_COLORS[0];
         }
     }
 
+    // ======================== 🤖 THE BOT INVASION ========================
+    // Once every hidden bot is found (Robert's mission in REBUILD), the bots attack. You have 50 HP; every bot has
+    // DOUBLE — 100 HP, and double damage. First 12 bots, then the 👾 BOT MASTER with 6 guards. He REPAIRS himself
+    // while any of his bots is still standing — destroy the guards first, then him. → 👑 King of the Bots (in all 4 games).
+    const BOT_WAR = { youHp: 50, botHp: 100, wave1: 12, guards: 6 };
+    let botWar = null, botWarNext = false;
+    const botWarReady = () => { try { return !!(window.ArcadeShop && ArcadeShop.botWarReady && ArcadeShop.botWarReady()); } catch (e) { return false; } };
+    function syncBotWarBtn() { const b = document.getElementById('botwar-btn'); if (b) b.style.display = botWarReady() ? '' : 'none'; }
+    function startBotWarRun() {
+        if (!botWarReady()) { showStatus('🤖 Find all the hidden bots first (💬 Robert in REBUILD)', '#74b9ff'); return false; }
+        openRollScreen(); botWarNext = true;
+        return true;
+    }
+    // 👑 CALL BOT ARMY (King of the Bots — the Bot Invasion beaten in all 4 games): [J] — a FULL BOT ATTACK. 10 🤖 bots
+    // charge every monster near you for 20 seconds. Once a minute.
+    const BOT_ARMY = { n: 10, life: 1200, cd: 60000 };
+    let botArmyAt = 0;
+    const botKingOn = () => { try { return !!(window.ArcadeShop && ArcadeShop.botKing && ArcadeShop.botKing()); } catch (e) { return false; } };
+    function callBotArmy(p, now) {
+        now = now || Date.now();
+        if (!p || !botKingOn() || NET.mode === 'client') return false;
+        if (now < botArmyAt) { showStatus(`🤖 The Bot Army is recharging — ${Math.ceil((botArmyAt - now) / 1000)}s`, '#b2bec3'); return false; }
+        botArmyAt = now + BOT_ARMY.cd;
+        const dmg = Math.max(20, (p.damage || 10) * 2);
+        for (let i = 0; i < BOT_ARMY.n; i++) {
+            const a = (Math.PI * 2 * i) / BOT_ARMY.n;
+            allies.push({ x: p.x + Math.cos(a) * 50, y: p.y + Math.sin(a) * 50, r: 12, speed: 3.2, damage: dmg, color: '#74b9ff', hp: 200, maxHp: 200, life: BOT_ARMY.life, atkCd: 0, kind: 'botarmy' });
+        }
+        showStatus('👑 🤖 BOT ARMY — FULL BOT ATTACK!', '#74b9ff');
+        if (typeof SFX !== 'undefined' && SFX.build) SFX.build();
+        return true;
+    }
+    function makeBot(master) {
+        const ref = player || { x: 0, y: 0 }, d = SPAWN_DIST_M * UNITS_PER_METER * 0.7;
+        let x = ref.x, y = ref.y;
+        for (let k = 0; k < 40; k++) { const a = Math.random() * Math.PI * 2; x = ref.x + Math.cos(a) * d; y = ref.y + Math.sin(a) * d; if (!ptInBld(x, y, 20)) break; }
+        const dmg = 2 * Math.max(4, (currentMonsterClass && currentMonsterClass.damage) || 6);
+        const m = { x, y, r: master ? 30 : 14, speed: master ? 1.4 : 2.0, hp: BOT_WAR.botHp, maxHp: BOT_WAR.botHp, damage: master ? dmg * 2 : dmg,
+            score: master ? 500 : 25, color: master ? '#e84118' : '#7f8c8d', name: master ? 'BOT MASTER' : 'Bot', emoji: master ? '👾' : '🤖',
+            hitFlash: 0, slow: 0, stunned: 0, swallowed: 0, frozen: 0, isBoss: false, bot: true, botMaster: !!master,
+            isRanged: !!master, shootTimer: 60 + Math.random() * 60, canWeb: false, phasing: false, enrage: false, poisonTrail: false, poisonTimer: 0,
+            breathesFire: false, fireTimer: 999, splits: false, teleports: false, teleportTimer: 999, hasShield: false, shieldUp: false,
+            canScream: false, screamCooldown: 999, canSwallow: false, freezeDuration: 0, flaming: false, fireTrailTimer: 0, body: null, riseT: 1 };
+        monsters.push(m);
+        return m;
+    }
+    function botWarTick() {
+        const bw = botWar; if (!bw || bw.won) return false;
+        const bots = monsters.filter(m => m.bot && m.hp > 0);
+        if (!bw.master) {
+            bw.killed = bw.spawned - bots.length;
+            if (bw.spawned < BOT_WAR.wave1 && --bw.cd <= 0) { makeBot(false); bw.spawned++; bw.cd = 45; }
+            if (bw.spawned >= BOT_WAR.wave1 && bots.length === 0) {
+                bw.master = makeBot(true);
+                for (let i = 0; i < BOT_WAR.guards; i++) makeBot(false);
+                showStatus('👾 THE BOT MASTER IS HERE! He repairs himself while his bots stand — destroy the guards first!', '#e84118');
+            }
+            return false;
+        }
+        const m = bw.master;
+        if (m.hp > 0 && monsters.includes(m)) {
+            if (bots.some(b => b !== m)) { if (m.hp < m.maxHp && bw.repairMsg !== true) { bw.repairMsg = true; showStatus('🔧 The Bot Master repairs himself — destroy his guards first!', '#feca57'); } m.hp = m.maxHp; }
+            return false;
+        }
+        bw.won = true; botWar = null;
+        try { window.ArcadeShop && ArcadeShop.winBotWar && ArcadeShop.winBotWar('ma'); } catch (e) {}
+        showStatus('👾 YOU BEAT THE BOT MASTER! The Bot Invasion is stopped in Monster Attack!', '#26de81');
+        score += 1000;
+        return true;
+    }
+
     function spawnSplitMonster(x, y) {
         // Smaller version when Hydra splits
         const mc = currentMonsterClass;
@@ -14438,7 +14511,8 @@ const col = b.color || BLDG_COLORS[0];
         spawnTimer--;
         // (no new wave monsters while you fight inside the candy castle — and none at all on
         // Trick-or-Treat Street, where the only monsters are the castle's guards and its boss)
-        if (spawnTimer <= 0 && monstersSpawned < monstersToSpawn && !castleBusy() && !noWaveMonsters()) { spawnMonster(); monstersSpawned++; spawnTimer = Math.max(15, 50 - wave*3); }
+        if (botWar) botWarTick();   // 🤖 (no normal waves in the Bot Invasion)
+        else if (spawnTimer <= 0 && monstersSpawned < monstersToSpawn && !castleBusy() && !noWaveMonsters()) { spawnMonster(); monstersSpawned++; spawnTimer = Math.max(15, 50 - wave*3); }
 
         // Bullets
         for (let i = bullets.length-1; i >= 0; i--) {
@@ -17416,7 +17490,7 @@ const col = b.color || BLDG_COLORS[0];
     // (stamped where it is created) and gets its own drawing. Every one stands on a GREEN ring so a
     // kid can tell "mine" from "a monster" at a glance. Looks only: size, speed and damage are untouched.
     const SUMMON_KINDS = ['skeleton', 'wolf', 'clone', 'decoy', 'gangster', 'ghost'];
-    const SUMMON_EMOJI = { skeleton: '💀', wolf: '🐺', clone: '🥷', decoy: '🪞', gangster: '🕴️', ghost: '👻', cookiedog: '🍪', gum: '🧸', candyboss: '👑', gingerman: '🍪', reindeer: '🦌', god: '🏛️', mech: '🤖' };
+    const SUMMON_EMOJI = { skeleton: '💀', wolf: '🐺', clone: '🥷', decoy: '🪞', gangster: '🕴️', ghost: '👻', cookiedog: '🍪', gum: '🧸', candyboss: '👑', gingerman: '🍪', reindeer: '🦌', god: '🏛️', mech: '🤖', botarmy: '🤖' };
     const FRIEND_COL = '#26de81';
     function summonKind(a) { return (a && SUMMON_EMOJI[a.kind]) ? a.kind : 'skeleton'; }
     function summonClass(a) {
@@ -19129,6 +19203,7 @@ const col = b.color || BLDG_COLORS[0];
         return _groundPat;
     }
     function makeMonsterMesh(m) {
+        if (m.bot && typeof makeMechMesh3D === 'function') { const g = makeMechMesh3D(); g.scale.multiplyScalar(m.botMaster ? 1.3 : 0.75); return g; }   // 🤖
         // Bosses are NOT zombies wearing a costume — each gets its own real creature body.
         if (m.isBoss) { const bm = makeBossMesh(m); if (bm) return bm; }
         const r = m.r || 14;
@@ -20319,6 +20394,7 @@ const col = b.color || BLDG_COLORS[0];
         gangster: () => makeGangsterMesh3D(),
         ghost:    a => makeGhostMesh3D(a && a.color),
         mech:     () => makeMechMesh3D(),
+        botarmy:  () => { const g = makeMechMesh3D(); g.scale.multiplyScalar(0.55); return g; },   // 👑 the Bot Army
     };
     // 🤖 a two-legged mech: big legs, a boxy body with a glass cockpit, and a gun on each arm
     function makeMechMesh3D() {
@@ -24489,6 +24565,7 @@ const col = b.color || BLDG_COLORS[0];
 
     // Check for save on page load
     function checkSave() {
+        syncBotWarBtn();   // 🤖
         if (hasSave()) {
             document.getElementById('continue-btn').style.display = '';
             document.getElementById('save-info').style.display = '';
@@ -26699,6 +26776,13 @@ const col = b.color || BLDG_COLORS[0];
         document.getElementById('pause-screen').style.display = 'none';
         gamePaused = false;
         player = createPlayer();
+        botWar = null;
+        if (botWarNext && NET.mode === 'single') {   // 🤖 THE BOT INVASION: 50 HP for you
+            botWar = { killed: 0, spawned: 0, cd: 120, master: null, won: false };
+            player.hp = player.maxHp = BOT_WAR.youHp;
+        }
+        botWarNext = false;
+        if (botKingOn()) setTimeout(() => showStatus('👑 King of the Bots: press [J] to call the 🤖 BOT ARMY', '#74b9ff'), 2500);
         bullets=[]; monsters=[]; particles=[]; pickups=[]; walls=[]; fireTiles=[]; poisonTiles=[]; allies=[]; turrets=[]; traps=[]; remotePlayers=[]; zaps=[]; clearGojoOrbs();
         score=0; wave=1; monstersToSpawn=5; monstersSpawned=0; spawnTimer=90; bossHabitat=null;
         // Roll first monster class
@@ -26747,6 +26831,7 @@ const col = b.color || BLDG_COLORS[0];
     }
 
     function gameOver() {
+        if (botWar) { botWar = null; try { window.ArcadeShop && ArcadeShop.loseBotWar && ArcadeShop.loseBotWar('ma'); } catch (e) {} }   // 💥 Cannon Fodder
         // Whatever survived in the pack is banked automatically — dying shouldn't cost you the flesh
         // you already carried out. The cap is the only thing that ever loses you any.
         transferBackpackOnLeave();
@@ -26788,7 +26873,8 @@ const col = b.color || BLDG_COLORS[0];
         if (k==='m' && gameRunning) { _mpDiagOn = !_mpDiagOn; renderMpDiag(); return; }   // multiplayer diagnostics
         if (gamePaused) return;
         if (k === ' ' && gameRunning) { e.preventDefault(); if (NET.mode === 'client') NET._jumpFlag = true; else tryJump(player); }   // 🦘 jump
-        if (k === 'n' && gameRunning && player) { toggleMech(player); return; }   // 🤖 climb into / out of the mech
+        if (k === 'n' && gameRunning && player) { toggleMech(player); return; }
+        if (k === 'j' && gameRunning && !gamePaused && player) { callBotArmy(player); return; }   // 👑 🤖 the Bot Army   // 🤖 climb into / out of the mech
         if (player && player.pilot && '1234'.indexOf(k) >= 0 && k.length === 1) { mechMode(player, +k - 1); return; }   // 🤖 mech modes
         keys[k]=true;
         if (NET.mode==='client') {
