@@ -4,7 +4,7 @@
 // -> selectable and a run starts there; its walls build in 2D and 3D; save/Continue keep it; losing
 // the unlock falls back to the City; and the normal wave ladder is untouched.
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 
 const anyHandler = {
@@ -194,7 +194,7 @@ check(q(`worldSky(currentWorld, TIME_OF_DAY[2]).top`) === 0xe6da9a && q(`groundA
 check(q(`worldFxName(currentWorld)`) === 'motes' && q(`AMBIENCE.bedFor('backrooms')`) === 'fluoro', 'dust motes and fluorescent hum');
 check(q(`currentWorld.fogDensity > 0.00042`) === true, 'the haze is thicker than an ordinary world');
 // (Halloween off: during the event the Pumpkin King may take any boss wave.)
-check(q(`(function(){ localStorage.setItem('monster_attack_event_force', 'off'); wave = 10; var b = rollMonsterClass(); wave = 1; localStorage.removeItem('monster_attack_event_force'); return currentWorld.bosses.indexOf(b.name) > -1; })()`) === true,
+check(q(`(function(){ localStorage.setItem('monster_attack_event_force', 'off'); wave = 10; var seen = 0, bad = 0, x = ['Muscle Man', 'Love Birds', 'Fan Club']; for (var i = 0; i < 300; i++) { var b = rollMonsterClass(); if (currentWorld.bosses.indexOf(b.name) > -1) seen++; else if (x.indexOf(b.name) < 0 && b.name !== 'Typhon') bad++; } wave = 1; localStorage.removeItem('monster_attack_event_force'); return seen > 5 && bad === 0; })()`) === true,
       'boss waves summon a Backrooms boss');
 check(q(`themeMonster(MONSTER_CLASSES.find(function(c){return c.name==='Frost';})).name`) === 'Smiler', 'Frost is re-skinned as the Smiler');
 

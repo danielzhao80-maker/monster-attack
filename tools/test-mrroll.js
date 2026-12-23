@@ -1,7 +1,7 @@
 // 🍬 Mr Roll's loot: Rolly (40% blocks, levels with blocks, +20% XP), 10 Candy Blocks ([C], 20 shots),
 // 3000 flesh + 3 Candy Blocks, The Master of Rolls title (+3% candy).
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 
 const anyHandler = {

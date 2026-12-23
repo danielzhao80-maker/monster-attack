@@ -10,7 +10,7 @@
 //      before the look change, with a seeded RNG.
 // Usage: node tools/test-summons-look.js index.html
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 
 const anyHandler = {

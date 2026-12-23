@@ -15,7 +15,7 @@
 - 🎲 Roll for one of **20 classes** across 5 rarities, each with its own ability
 - 👹 Waves of monsters that get harder, bosses and castles
 - 🗺️ An abandoned city with buildings, shade and walls you can break
-- 🎃🎄 Halloween and Christmas events
+- 🎉 Six events: 🎃 Halloween, 🎄 Christmas, 💘 Valentine's, 🌸 Spring Fling, ☀️ Summer Solstice and 🍂 Autumn Harvest (each has its own file in `events/`)
 
 ## Play it on your computer
 

@@ -1,7 +1,7 @@
 // 🐻 Mrs Gum's loot: Gumdrop (every boss pet's power), Candy Combination Crystal (→ the Candy Lord, +80%),
 // 3 Upgrade Crystals, a Boss Summon ([H]), 50000 flesh + 5 arcade points. Plus the boss loot in [U] Admin Unlocks.
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 
 const anyHandler = {

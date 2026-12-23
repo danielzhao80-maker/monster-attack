@@ -2,7 +2,7 @@
 // it cannot see a temporal-dead-zone reference, an undefined global, or anything else that only
 // explodes when the script is really run. This does.
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const blocks = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 const code = blocks.join('\n;\n');
 

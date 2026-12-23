@@ -3,7 +3,7 @@
 // bug this file exists to catch.
 const fs = require('fs');
 const file = process.argv[2] || 'index.html';
-const h = fs.readFileSync(file, 'utf8');
+const h = require('./load-game')(file);
 const L = h.split('\n');
 let pass = 0, fail = 0;
 const ok  = (m, extra='') => { pass++; console.log('  PASS ' + m + (extra ? '  (' + extra + ')' : '')); };

@@ -6,7 +6,7 @@
 //   - monster_city_flesh and monster_city_backpack in localStorage agree with memory afterwards.
 // Usage: node tools/test-backpack-transfer.js index.html
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 const __winListeners = {};
 

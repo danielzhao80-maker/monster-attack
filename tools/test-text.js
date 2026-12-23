@@ -2,7 +2,7 @@
 // don't throw, so nothing else catches them.
 const fs = require('fs');
 const file = process.argv[2] || 'index.html';
-const h = fs.readFileSync(file, 'utf8');
+const h = require('./load-game')(file);
 let pass = 0, fail = 0;
 const chk = (c, m, e = '') => { c ? pass++ : fail++; console.log('  ' + (c ? 'PASS ' : 'FAIL ') + m + (e ? '  ' + (c ? '(' + e + ')' : '— ' + e) : '')); };
 

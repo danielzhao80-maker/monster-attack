@@ -123,6 +123,7 @@ node tools/test-mrroll.js index.html        # 🍬 Mr Roll's loot: Rolly, Candy 
 node tools/test-mrblob.js index.html        # 🍮 Mr Blob's loot: Mr Blob pet, Candy Grinding, Friendship (hold F), Blobs
 node tools/test-mrsgum.js index.html        # 🐻 Mrs Gum's loot: Gumdrop, Candy Lord, Boss Summons; [U] boss loot
 node tools/test-xmas-loot.js index.html     # ❄️ the ice castle (Christmas) and its loot; LIMITED rarity
+node tools/test-seasons.js                  # 🌸 ☀️ 🍂 the three seasons: dates, bosses, door, drops, shop, roads, 🔄 switch
 node tools/test-events.js index.html        # 🎉 Halloween + Christmas events: dates, currency, bosses, decorations, pass, shop, codes
 ```
 
@@ -435,6 +436,12 @@ then asserts all six signatures are distinct. Note the earlier static check slic
 after `switch (b.petElement)` — the switch outgrew that window and three elements silently dropped out
 of the check. Brace-match, don't guess a length.
 
+### Galactic update
+- `GALACTIC` holds the numbers. `galactic` is the 🚀 Galactic Commander challenge (10 levels, Space world, 500,000 points; never saves the run). `galStorm` is the 🌩️ Galactic Storm (8% of normal waves from wave 3). 🌌 Galactic Core is a boss from wave 20.
+- The storm and score bar draw on `#galactic-fx` / `#galactic-hud`, over every camera view.
+- The armour shows when `ArcadeShop.heroSkin('monster-city') === 'hero-commander'` (only on your own screen).
+- Test: `node tools/test-galactic.js index.html`.
+
 ### Text the player reads
 `tools/test-text.js` covers the failure mode where nothing throws but the words are wrong:
 
@@ -492,6 +499,22 @@ Allies carry a `kind` stamped where they are created (skeleton, wolf, clone, dec
 them; all stand on a green friendly ring. A summon with no kind falls back to the skeleton. New
 summon? Give it a kind, a 2D case and a 3D builder — `test-summons-look.js` checks all three and
 compares mechanics against a recorded baseline.
+
+### 📁 One file for each event: `events/`
+halloween.js, christmas.js, valentines.js, spring-fling.js, summer-solstice.js, autumn-harvest.js. Each sets
+`window.MA_EVENT_FILES.<id>` (dates, words, look, pass cosmetics, castle bosses, codes; the seasons also `season: {…}` with the
+boss, door, pets, gun, road and their 3D / 2D drawing). index.html loads them before the game and builds `EVENTS` from them.
+Tests must read the game with `require('./load-game')(file)` (index.html + the event files), never index.html alone.
+
+### 🌸 ☀️ 🍂 The three seasons (Spring Fling, Summer Solstice, Autumn Harvest)
+Dates 20 Mar – 30 Apr, 20 Jun – 31 Jul, 22 Sep – 7 Nov. The shared engine is in index.html under "THE THREE SEASONS".
+Keys: `monster_attack_<sf|ss|ah>_…`, wallets `monster_attack_petals / _shells / _acorns`, special items `…_token` (🥕 🍍 🌽),
+boost `monster_attack_season_boost` = `{pct, until, ev}`. The special items and the boost are shared by the whole arcade.
+Bosses 🐰 Blossom (`blossom`), 🐲 Sunbeam (`sunbeam`), 🧙‍♀️ Harvest (`witch`): +1000 / 1500 / 1200 flesh, +10 / 20 / 15 % flesh for
+7 / 14 / 7 days, rare drops (seasonBossDrops). Roads `tuliptrail`, `sunsetwalk`, `cornroad` open with a secret word to Nullp.
+From 1 October Halloween and Autumn Harvest are BOTH on: Halloween plays unless `monster_attack_event_pick` = 'harvest'
+(the 🔄 button). Every game's activeEvent() / eventNow() must honour the pick.
+The event screen also has a "Challenge … in Buckshot" button (`…_dealer_next`, once a year `…_once_dealer_<year>`).
 
 ### 🎉 Seasonal events (🎃 Halloween, 🎄 Christmas)
 One engine, `EVENTS` (halloween: 1 Oct – 7 Nov, christmas: 1 Dec – 7 Jan; January counts as last

@@ -1,7 +1,7 @@
 // 🍮 Mr Blob's loot: Mr Blob (eats 60%, 20% giant jump kills every monster), Master of Candy Grinding (+10% candy),
 // Friendship (hold F: Mr Gum, 20% of Mrs Gum's stats), 3 Blobs (block 1 attack, 10% a pet levels up).
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 
 const anyHandler = {

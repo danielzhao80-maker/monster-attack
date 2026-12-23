@@ -1,7 +1,7 @@
 // ❄️ The ICE CASTLE (Christmas) and its loot: the same drops as the candy castle, but Christmas pets, skills and
 // items. Plus the LIMITED rarity for every boss pet.
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 
 const anyHandler = {

@@ -6,7 +6,7 @@
 // this can be trusted.
 const fs = require('fs'), vm = require('vm');
 const FILE = process.argv[2] || 'index.html';
-const src = fs.readFileSync(FILE, 'utf8');
+const src = require('./load-game')(FILE);
 
 function grab(name) {
   const i = src.indexOf('function ' + name + '(');
@@ -72,6 +72,7 @@ const BLUE_PULL_R = ${(src.match(/BLUE_PULL_R = (\d+)/) || [0, 220])[1]};
 const MP_INTERP_MS = 2000 / MP_STATE_HZ;
 let FRAME = 0;
 const performance = { now: () => FRAME * (1000/60) };
+let seasonZones = [];
 let NET, player, remotePlayers = [], monsters = [], bullets = [], pickups = [], walls = [],
     fireTiles = [], poisonTiles = [], allies = [], turrets = [], buildings = [], traps = [],
     shadeZones = [], score = 0, wave = 1, currentMonsterClass = MONSTER_CLASSES[0],

@@ -5,7 +5,7 @@
 //   node tools/test-gun-skin.js index.html
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const file = process.argv[2] || 'index.html';
-const html = fs.readFileSync(file, 'utf8');
+const html = require('./load-game')(file);
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 const shopSrc = fs.readFileSync(path.join(path.dirname(file), 'arcade-shop.js'), 'utf8');
 const __created = [];

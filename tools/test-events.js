@@ -1,7 +1,7 @@
 // 🎉 Seasonal events (🎃 Halloween, 🎄 Christmas): dates, currency drops and pickup, the event boss on boss
 // waves, decorations, the 50-tier pass (incl. arcade rewards), the shop, gift spots, codes, [U] admin unlocks.
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 
 const anyHandler = {
@@ -555,6 +555,50 @@ check(/snowflakes/.test(q(`document.getElementById('unlock-cur100').textContent`
 q(`localStorage.setItem('monster_attack_snowflakes', '0')`);
 q(`unlockAction('cur100')`);
 check(q(`localStorage.getItem('monster_attack_snowflakes')`) === '100', '[U] +100 gives snowflakes at Christmas');
+force(null);
+
+// ======================== 💘 VALENTINE'S ========================
+check(q(`activeEvent(new Date(2027, 1, 1)).id`) === 'valentine' && q(`activeEvent(new Date(2027, 1, 14)).id`) === 'valentine' && q(`activeEvent(new Date(2027, 1, 21)).id`) === 'valentine',
+      "Valentine's is on from 1 to 21 February");
+check(q(`activeEvent(new Date(2027, 0, 31))`) === null && q(`activeEvent(new Date(2027, 1, 22))`) === null && q(`activeEvent(new Date(2027, 0, 7)).id`) === 'christmas',
+      'off before and after it, and 7 January is still Christmas');
+force('valentine');
+q(`refreshEventButton()`);
+check(q(`document.getElementById('event-btn-label').textContent`) === "💘 Valentine's" && q(`document.getElementById('event-btn').style.display`) === '', "the menu button turns into 💘 Valentine's");
+q(`document.getElementById('event-pass').children.length = 0; document.getElementById('event-shop').children.length = 0; renderEventScreen()`);
+check(/Valentine's Event/.test(q(`document.getElementById('event-title').textContent`)) && /💖/.test(q(`document.getElementById('event-cur').textContent`))
+      && /BEMINE/.test(q(`document.getElementById('event-how').innerHTML`)), "the event menu is the Valentine's one (hearts, its codes)");
+q(`localStorage.setItem('monster_attack_hearts', '0'); localStorage.setItem('monster_attack_snowflakes', '5'); localStorage.setItem('monster_attack_vl_earned_' + EVENTS.valentine.year(new Date()), '0'); localStorage.setItem('monster_attack_vl_claimed_' + EVENTS.valentine.year(new Date()), '[]');`);
+q(`addEventCur(7)`);
+check(q(`localStorage.getItem('monster_attack_hearts')`) === '7' && q(`localStorage.getItem('monster_attack_snowflakes')`) === '5', 'hearts go in their own wallet; snowflakes are untouched');
+q(`gameRunning=false; startGame(); monsters=[]; pickups=[];`);
+const vd = JSON.parse(q(`(function(){ pickups = []; eventOnKill({ x: 0, y: 0, name: 'Cupid', isBoss: true }); var r = { n: pickups.reduce(function(a,p){ return a + p.n; }, 0), ev: pickups[0] && pickups[0].ev }; pickups = []; return JSON.stringify(r); })()`));
+check(vd.n === 25 && vd.ev === 'valentine', 'Cupid drops 25 hearts');
+const cupids = q(`(function(){ wave = 10; var n = 0, other = 0; for (var i = 0; i < 1000; i++) { var c = rollMonsterClass().name; if (c === 'Cupid') n++; if (c === 'Evil Snowman' || c === 'Pumpkin King') other++; } wave = 1; return n + '/' + other; })()`);
+check(+cupids.split('/')[0] > 280 && +cupids.split('/')[0] < 420 && cupids.split('/')[1] === '0', '💘 Cupid takes about a third of boss waves (no other event boss)', cupids);
+check(q(`(function(){ var c = MONSTER_CLASSES.find(function(x){ return x.name === 'Cupid'; }); return !!(c && c.isBossOnly && c.isRanged); })()`), 'Cupid is a boss-only ranged boss');
+check(q(`PROPS_FOR(findWorld('desert')).indexOf('heartballoon') > -1 && PROPS_FOR(findWorld('desert')).indexOf('xmastree') === -1`), '💘 heart balloons stand in every world (no Christmas trees)');
+check(/case 'heartballoon':/.test(code), 'and the balloon has a 3D model');
+const vg = JSON.parse(q(`(function(){ evGift = null; wave = 3; tickEvGift(); var o = { spot: !!evGift }; if (evGift) { loadEvent(); var a = evWallet; player.x = evGift.x; player.y = evGift.y; tickEvGift(); loadEvent(); o.got = evWallet - a; } wave = 1; return JSON.stringify(o); })()`));
+check(vg.spot && vg.got >= 1 && vg.got <= 8, "Valentine's: a 💌 love letter to walk to each wave gives hearts", JSON.stringify(vg));
+q(`loadEvent(); evEarned = 0; evClaimed = []; saveEvent();`);
+setArcade({ owned: [] });
+q(`addEventCur(1000)`); q(`claimAllEv()`);
+const vown = JSON.parse(store[ARC]).owned;
+check(['valentine', 'vl-hearthero', 'bg-valentine-night', 'vl-lovebear', 'vl-cupid', 'vl-sweetheart', 'vl-arrow', 'vl-heartbreaker', 'bg-pink-sunset', 'bg-rose-garden', 'gun-love-arrow'].every(x => vown.indexOf(x) > -1) && vown.indexOf('santa') === -1,
+      "all 50 tiers: every Valentine's item (and no Christmas ones)");
+check(q(`EVENTS.valentine.pass[49].best && EVENTS.valentine.pass[49].ids.join()`) === 'vl-hearthero,bg-valentine-night,valentine', 'tier 50 is the best one');
+const shopSrc = fs.readFileSync(require('path').join(__dirname, '..', 'arcade-shop.js'), 'utf8');
+check(JSON.parse(q(`JSON.stringify(Object.values(EVENTS.valentine.cosmetics).reduce(function(a,b){ return a.concat(b); }, []).map(function(c){ return c.id; }))`)).every(id => shopSrc.includes(`id: "${id}"`) && shopSrc.includes(`lockText: "Valentine's Pass`)),
+      "every Valentine's pass prize is a real item in the arcade shop");
+q(`localStorage.removeItem(USED_CODES_KEY); localStorage.setItem('monster_attack_hearts', '0'); loadEvent();`);
+['BEMINE', 'CUPID', 'LOVEBUG', 'XOXO', 'ROSES', 'SWEETHEART'].forEach(c => redeem(c));
+check(+q(`localStorage.getItem('monster_attack_hearts')`) === 90, "6 Valentine's codes give hearts (90 in all)", q(`localStorage.getItem('monster_attack_hearts')`));
+force('christmas'); q(`localStorage.removeItem(USED_CODES_KEY)`);
+check(/Valentine/.test(redeem('BEMINE')), "Valentine's codes wait for Valentine's");
+force('valentine'); setArcade({ owned: [], adminUnlocked: true });
+q(`document.getElementById('unlock-menu').style.display = 'none'; toggleUnlockMenu();`);
+check(/hearts/.test(q(`document.getElementById('unlock-cur100').textContent`)) && /Valentine's Pass/.test(q(`document.getElementById('unlock-pass').textContent`)), "[U] shows hearts and the Valentine's Pass in February");
 force(null);
 
 console.log('\n' + (ok ? 'EVENTS PASS' : 'EVENTS FAIL'));

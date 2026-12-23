@@ -1,7 +1,7 @@
 // 🏆 Achievement 🦶 Achilles Heel: knocked out by ONE hit from full health in Monster Attack!
 // (an arcade title, shown in the arcade's 🏆 Achievements box).
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const html = require('./load-game')(process.argv[2] || 'index.html');
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 
 const anyHandler = {
